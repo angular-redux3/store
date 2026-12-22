@@ -1,4 +1,6 @@
 import { deepFreeze, enableStateFreezing, getFreezeConfig, conditionalFreeze } from '../../utils/deep-freeze';
+import { NgRedux } from '../../services/ng-redux.service';
+import { AnyAction, Reducer } from 'redux';
 
 describe('Deep Freeze', () => {
     afterEach(() => {
@@ -100,6 +102,27 @@ describe('Deep Freeze', () => {
             expect(result).toBe(obj);
             expect(Object.isFrozen(obj)).toBe(true);
             expect(Object.isFrozen(obj.nested)).toBe(true);
+        });
+
+        it('freezes finalized store state without freezing reducer draft proxies', () => {
+            interface State {
+                count: number;
+            }
+            const initialState: State = { count: 0 };
+            const reducer: Reducer<State, AnyAction> = (state = initialState, action) => {
+                if (action.type === 'INCREMENT') {
+                    state.count += 1;
+                }
+                return state;
+            };
+            const store = new NgRedux<State>();
+            enableStateFreezing({ enabled: true });
+            store.configureStore(reducer, initialState);
+
+            expect(Object.isFrozen(store.getState())).toBe(true);
+            store.dispatch({ type: 'INCREMENT' });
+            expect(store.getState().count).toBe(1);
+            expect(Object.isFrozen(store.getState())).toBe(true);
         });
     });
 });

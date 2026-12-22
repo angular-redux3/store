@@ -10,6 +10,7 @@ import type {AnyAction, Reducer} from 'redux';
 
 import {ACTION_KEY} from '../interfaces/fractal.interface';
 import {get, set} from '../components/object.component';
+import { conditionalFreeze } from '../utils/deep-freeze';
 
 /**
  * angular-redux3 types
@@ -362,7 +363,7 @@ export class ReducerService {
     private produce<State extends object>(state: State, action: any, reducer: Reducer): any {
         if (!isDraftable(state)) {
             const result = reducer(state, action);
-            return result === undefined ? state : result;
+            return conditionalFreeze(result === undefined ? state : result);
         }
 
         const draftsByBase = new WeakMap<object, DraftState>();
@@ -761,9 +762,9 @@ export class ReducerService {
 
         const proxyState = reducer(root.proxy, action);
         if (proxyState !== undefined && proxyState !== root.proxy) {
-            return finalizeReturned(proxyState, new WeakMap());
+            return conditionalFreeze(finalizeReturned(proxyState, new WeakMap()));
         }
 
-        return finalize(root, new WeakMap());
+        return conditionalFreeze(finalize(root, new WeakMap()));
     }
 }

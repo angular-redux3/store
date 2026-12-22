@@ -28,6 +28,9 @@
             ],
             "@angular-redux3/store/mocks": [
                 "./projects/angular-redux3/store/mocks/public-api",
+            ],
+            "@angular-redux3/store/router": [
+                "./projects/angular-redux3/store/router/src/public-api",
             ]
         }
     },

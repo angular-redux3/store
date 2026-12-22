@@ -53,6 +53,7 @@ export * from './ssr/hydration';
 
 // Angular 21 — Typed helpers (createAction, createSelector, createActionGroup, createFeatureSelector)
 export * from './typed/create-action';
+export * from './typed/async-action';
 export * from './typed/create-selector';
 export * from './typed/create-action-group';
 export * from './typed/create-feature-selector';
@@ -77,4 +78,10 @@ export * from './lazy/lazy-reducer';
 
 // Effects — Reactive side-effect management
 export * from './effects/rx-effect';
+
+// State persistence
+export * from './persistence/persist-state';
+
+// Opt-in development diagnostics
+export * from './diagnostics/store-diagnostics';
 

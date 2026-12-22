@@ -49,7 +49,49 @@
                     }
                 }
             }
-        }
+        },
+        "feature-demo": {
+                    "projectType": "application",
+                    "root": "projects/feature-demo",
+                    "sourceRoot": "projects/feature-demo/src",
+                    "prefix": "demo",
+                    "architect": {
+                        "build": {
+                            "builder": "@angular-devkit/build-angular:application",
+                            "options": {
+                                "outputPath": "dist/feature-demo",
+                                "index": "projects/feature-demo/src/index.html",
+                                "browser": "projects/feature-demo/src/main.ts",
+                                "polyfills": ["zone.js"],
+                                "tsConfig": "projects/feature-demo/tsconfig.app.json",
+                                "styles": ["projects/feature-demo/src/styles.css"]
+                            },
+                            "configurations": {
+                                "production": {
+                                    "optimization": true,
+                                    "outputHashing": "all"
+                                },
+                                "development": {
+                                    "optimization": false,
+                                    "sourceMap": true
+                                }
+                            },
+                            "defaultConfiguration": "production"
+                        },
+                        "serve": {
+                            "builder": "@angular-devkit/build-angular:dev-server",
+                            "configurations": {
+                                "development": {
+                                    "buildTarget": "feature-demo:build:development"
+                                },
+                                "production": {
+                                    "buildTarget": "feature-demo:build:production"
+                                }
+                            },
+                            "defaultConfiguration": "development"
+                        }
+                    }
+                }
     },
     "cli": {
         "schematicCollections": [

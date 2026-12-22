@@ -1,0 +1,15 @@
+{
+    "extends": "../../tsconfig.json",
+    "compilerOptions": {
+        "outDir": "../../out-tsc/feature-demo",
+        "types": []
+    },
+    "files": [
+        "src/main.ts",
+        "src/app/app.config.simple.ts",
+        "src/app/app.config.zoneless.ts"
+    ],
+    "include": [
+        "src/**/*.d.ts"
+    ]
+}

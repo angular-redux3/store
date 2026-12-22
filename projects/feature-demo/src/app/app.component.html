@@ -1,0 +1,142 @@
+<main class="workspace">
+  <header class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">@angular-redux3/store</p>
+      <h1>Angular Redux playground</h1>
+      <p>Try dispatching actions, reading state with signals, and wiring a Redux store into an Angular app.</p>
+    </div>
+    <section class="tracker" aria-labelledby="tracker-title">
+      <h2 id="tracker-title"><span class="live-dot" aria-hidden="true"></span> Live action tracker</h2>
+      <dl>
+        <div>
+          <dt>Dispatched actions</dt>
+          <dd class="action-count">{{ trackerInfo().actionCount }}</dd>
+        </div>
+        <div>
+          <dt>Last action</dt>
+          <dd><code>{{ trackerInfo().lastActionType || 'No actions yet' }}</code></dd>
+        </div>
+      </dl>
+    </section>
+  </header>
+
+  <section class="feature-group" aria-labelledby="state-title">
+    <div class="group-heading">
+      <h2 id="state-title">Working with state</h2>
+      <p>Dispatch an action and see how different selectors read the result.</p>
+    </div>
+    <div class="card-grid">
+      <section class="card">
+        <p class="eyebrow">Reducers &amp; signals</p>
+        <h3>Counter</h3>
+        <dl class="metrics">
+          <div><dt>Count</dt><dd>{{ count() }}</dd></div>
+          <div><dt>Doubled</dt><dd>{{ doubleCount() }}</dd></div>
+        </dl>
+        <p class="detail"><code>@Select</code>: {{ count$ | async }} · <code>@SelectSignal</code>: {{ countFromDecorator() }}</p>
+        <div class="controls">
+          <button (click)="incrementWithActionGroup()">Increment with action group</button>
+          <button class="quiet" (click)="incrementWithLegacyDecorator()">Increment with @Dispatch</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <p class="eyebrow">Entity adapter</p>
+        <h3>Todo list</h3>
+        <p>Add and remove items from a normalized Redux collection.</p>
+        <form class="controls" (ngSubmit)="addTodo()">
+          <input name="todo" [(ngModel)]="todoTitle" placeholder="A small task" aria-label="Todo title">
+          <button type="submit">Add todo</button>
+        </form>
+        <ul class="todo-list">
+          @for (todo of todos$ | async; track todo.id) {
+            <li><span>{{ todo.title }}</span><button type="button" class="quiet" [attr.aria-label]="'Remove ' + todo.title" (click)="removeTodo(todo.id)">Remove</button></li>
+          } @empty {
+            <li class="status">No tasks yet.</li>
+          }
+        </ul>
+      </section>
+
+      <section class="card">
+        <p class="eyebrow">Async actions</p>
+        <h3>Search &amp; cancellation</h3>
+        <p>Follow a request through its lifecycle, or cancel it before it finishes.</p>
+        <form class="controls" (ngSubmit)="search()">
+          <input name="query" [(ngModel)]="searchQuery" placeholder="Search text" aria-label="Search text">
+          <button type="submit">Search</button>
+          <button type="button" class="quiet" (click)="cancelSearch()">Cancel</button>
+        </form>
+        <div class="status" role="status">
+          @if (search$ | async; as search) {
+            @if (search.loading) { <span>Loading request {{ search.requestId }}…</span> }
+            @else if (search.error) { <span class="error">{{ search.error }}</span> }
+            @else if (search.result) { <span>{{ search.result }} ({{ search.requestId }})</span> }
+            @else { <span>No request in progress.</span> }
+          }
+        </div>
+      </section>
+
+      <section class="card">
+        <p class="eyebrow">Effects &amp; dynamic reducers</p>
+        <h3>Reactive refresh</h3>
+        <div class="example">
+          <button (click)="requestRefresh()">Start reactive refresh</button>
+          <p class="status" role="status">{{ (refreshMessage$ | async) || 'Waiting for a refresh.' }}</p>
+        </div>
+        <div class="example">
+          <button class="quiet" (click)="loadLazyFeature()">Load lazy reducer</button>
+          <p class="detail" role="status">Lazy reducer: <strong>{{ lazyLoaded() ? 'Loaded' : 'Not loaded' }}</strong></p>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="feature-group" aria-labelledby="integration-title">
+    <div class="group-heading">
+      <h2 id="integration-title">Connecting to Angular</h2>
+      <p>Scope state to a component, preview changes locally, and sync with Router.</p>
+    </div>
+    <div class="card-grid">
+      <section class="card">
+        <p class="eyebrow">Component store</p>
+        <h3>Scoped note</h3>
+        <p class="status">{{ componentNote() }}</p>
+        <div class="controls">
+          <input [(ngModel)]="componentNoteDraft" placeholder="Write a note" aria-label="Component-scoped note">
+          <button (click)="updateComponentNote()">Update component slice</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <p class="eyebrow">Linked signal &amp; persistence</p>
+        <h3>Theme preference</h3>
+        <p>Preview a local value, then save it to Redux. The saved preference survives a reload.</p>
+        <p class="status">Current preview: <strong>{{ optimisticTheme() }}</strong></p>
+        <div class="controls">
+          <button class="quiet" (click)="optimisticTheme.set('dark')">Preview dark</button>
+          <button (click)="saveTheme()">Persist theme in Redux</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <p class="eyebrow">Router integration</p>
+        <h3>Navigation in Redux</h3>
+        <p>Successful Angular navigations dispatch an action to the store.</p>
+        <button (click)="openRouterDemo()">Navigate to /demo</button>
+        <p class="status">Last navigation: <code>{{ (routeUrl$ | async) || 'None yet' }}</code></p>
+        <router-outlet></router-outlet>
+      </section>
+
+      <section class="card">
+        <p class="eyebrow">Legacy APIs</p>
+        <h3>Decorator-based substore</h3>
+        <demo-legacy-store></demo-legacy-store>
+      </section>
+    </div>
+  </section>
+
+  <footer>
+    <strong>Store setup</strong>
+    <p>The demo is configured to support SSR hydration with Angular TransferState. Reducer diagnostics are opt-in middleware.</p>
+  </footer>
+</main>

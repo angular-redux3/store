@@ -1,11 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { EnvironmentInjector, createEnvironmentInjector, runInInjectionContext } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AnyAction, Reducer } from 'redux';
 
 import { ReducerService } from '../services/reducer.service';
 import { NgRedux } from '../services/ng-redux.service';
 import { linkedStoreSignal } from '../signals/linked-store-signal';
-import { selectSignal } from '../signals/select-signal';
+import { selectSignal, storeSignal } from '../signals/select-signal';
 
 interface CounterState {
     count: number;
@@ -53,6 +54,21 @@ describe('store signals', () => {
 
         store.dispatch({ type: 'SET_COUNT', payload: 3 });
         expect(count()).toBe(3);
+    });
+
+    test('storeSignal resolves the store from its current injector', () => {
+        const otherStore = new NgRedux<CounterState>();
+        otherStore.configureStore(reducer, { count: 12 });
+        const parentInjector = TestBed.inject(EnvironmentInjector);
+        const scopedInjector = createEnvironmentInjector(
+            [{ provide: NgRedux, useValue: otherStore }],
+            parentInjector,
+        );
+
+        const count = runInInjectionContext(scopedInjector, () => storeSignal<number>('count'));
+
+        expect(count()).toBe(12);
+        scopedInjector.destroy();
     });
 
     test('linkedStoreSignal allows local writes and resets when the store selection changes', () => {

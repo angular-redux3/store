@@ -1,7 +1,14 @@
 # Changelog
 
-## 22.0.0 (Unreleased)
+## 22.0.0 - 2026-12-22
 
+- Added typed async request lifecycle actions with cancellation, request IDs, and optional latest-request-wins dispatch behavior.
+- Added opt-in versioned state persistence with slice selection, migration hooks, custom storage/serialization, and SSR-safe operation when storage is omitted.
+- Added the optional `@angular-redux3/store/router` secondary entrypoint to dispatch successful Angular Router navigations to Redux.
+- Added opt-in reducer diagnostics for action/state serializability, reducer timing, duplicate action instances, and unhandled actions.
+- Corrected signal documentation to describe injector-scoped `storeSignal()` and documented the limitations of legacy static store access.
+- Added a responsive standalone feature demo with a live action tracker, examples of the store APIs, and coverage of the optional Router entrypoint and test utilities.
+- Fixed reducer state freezing to run after draft finalization so draft updates don't crash when freezing is enabled.
 - Upgraded to Angular 22 and TypeScript 6. Use the 21.x library line for Angular 21.
 - Declared support for Redux 4.2.1 and Redux 5.x. Fixed store enhancer types so native Redux middleware can be passed to the Angular provider without treating the enhancer's store extension as the root state.
 - Added browser coverage for native Redux middleware and CI checks with both Redux majors. The npm staging workflow now runs Karma against the production package before submission.

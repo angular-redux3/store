@@ -19,6 +19,8 @@ It provides a set of services and decorators that make it easy to manage your ap
 
 Both library lines allow RxJS `^6.5.3` or `^7.4.0`. On 22.x, you can keep Redux 4 when upgrading Angular or use Redux 5 without a separate adapter. Use string action types with both Redux majors. See the [quickstart](markdown/quickstart.md) for install commands and the [middleware guide](markdown/middleware.md) for Redux 5 typing differences.
 
+Angular Router support is optional and available from `@angular-redux3/store/router`; applications that do not use that entrypoint do not need `@angular/router` as a dependency.
+
 ## Changes from @angular-redux/store
 
 Please note that function names have been changed in this version of the library (as it is a new codebase).
@@ -36,6 +38,8 @@ with substore => Substore, dispatch => Dispatch etc.
 - [Middleware](markdown/middleware.md).
 - [Mocks](markdown/mock.md).
 - [Changelog](CHANGELOG.md).
+- [Angular integration features](markdown/angular21-features.md) (signals, async actions, persistence, diagnostics, and optional Router integration).
+- [Runnable feature demo](projects/feature-demo/README.md).
 
 ## Plugins
 

@@ -1,6 +1,6 @@
 # Angular integration features for @angular-redux3/store
 
-These APIs were introduced on the Angular 21 release line and are also available on Angular 22. Use `@angular-redux3/store@21` with Angular 21 and `@angular-redux3/store@22` with Angular 22. See the [compatibility matrix](../README.md#support) for Redux and toolchain requirements and the [changelog](../CHANGELOG.md) for fixes by version.
+Most APIs in this guide were introduced on the Angular 21 release line and are also available on Angular 22. Sections 19–22 are additions to the Angular 22 line. Use `@angular-redux3/store@21` with Angular 21 and `@angular-redux3/store@22` with Angular 22. See the [compatibility matrix](../README.md#support) for Redux and toolchain requirements and the [changelog](../CHANGELOG.md) for fixes by version.
 
 ---
 
@@ -24,6 +24,10 @@ These APIs were introduced on the Angular 21 release line and are also available
 16. [Lazy Reducer Loading](#16-lazy-reducer-loading)
 17. [Linked Store Signal](#17-linked-store-signal)
 18. [ReducerService Improvements](#18-reducerservice-improvements)
+19. [Typed Async Actions](#19-typed-async-actions)
+20. [Versioned State Persistence](#20-versioned-state-persistence)
+21. [Optional Router Integration](#21-optional-router-integration)
+22. [Store Diagnostics](#22-store-diagnostics)
 
 ---
 
@@ -74,11 +78,18 @@ const itemCount = computedFromStore(store, 'items', items => items.length);
 
 ### `storeSignal()`
 
-Convenience function that uses the global store instance (no need to inject the store).
+Convenience function that injects the `NgRedux` instance from the current Angular
+injection context. This keeps the selection scoped to the current application or
+SSR request; call it in a component, directive, or service injection context.
 
 ```typescript
 const count = storeSignal<number>('count');
 ```
+
+For code outside an injection context, inject `NgRedux` explicitly and use
+`selectSignal(store, selector)`. The deprecated static `NgRedux.store` accessor
+is retained for legacy single-application code but is ambiguous in multi-app and
+SSR processes.
 
 ### `@SelectSignal` Decorator
 
@@ -953,3 +964,125 @@ const selector = createSelector(s1, s2, s3, s4, resultFn);
 selector.release();         // Clear memoization cache
 selector.recomputations();  // Number of times result fn was called
 ```
+
+---
+
+## 19. Typed Async Actions
+
+**File:** `src/typed/async-action.ts`
+
+`createAsyncAction()` creates typed `pending`, `fulfilled`, and `rejected`
+action creators and a `run()` method. Each request carries an ID, and
+`latestOnly` cancels an older request for the same action and store. The
+executor receives an `AbortSignal`; reducers can compare request IDs to ignore
+stale results.
+
+```typescript
+const loadUser = createAsyncAction(
+  'users/load',
+  (id: string, { signal }) => fetch(`/api/users/${id}`, { signal }).then(r => r.json()),
+  { latestOnly: true },
+);
+
+const request = loadUser.run(store, userId);
+request.promise.catch(error => {
+  if (error.name !== 'AbortError') throw error;
+});
+// request.cancel() aborts the active request.
+```
+
+Handle lifecycle actions in the reducer using the generated action creators:
+
+```typescript
+if (loadUser.pending.match(action)) {
+  return { ...state, loading: true, requestId: action.payload.requestId };
+}
+if (loadUser.fulfilled.match(action) && action.payload.requestId === state.requestId) {
+  return { ...state, loading: false, user: action.payload.result };
+}
+```
+
+## 20. Versioned State Persistence
+
+**File:** `src/persistence/persist-state.ts`
+
+Use `restorePersistedState()` before configuring the store, and `persistStore()`
+to save current and subsequent state. Storage is provided explicitly, so SSR
+does not touch browser globals; omit `storage` on the server. Select a subset,
+merge it into initial state, and provide migrations when incrementing versions.
+
+```typescript
+const persistence = {
+  key: 'app-state',
+  version: 2,
+  storage: isPlatformBrowser(platformId) ? window.localStorage : undefined,
+  select: (state: AppState) => ({ preferences: state.preferences }),
+  migrate: (state: unknown, fromVersion: number) => {
+    if (fromVersion === 1) return { preferences: (state as any).settings };
+    throw new Error(`Unsupported persisted version: ${fromVersion}`);
+  },
+};
+
+const initialState = restorePersistedState(INITIAL_STATE, persistence);
+// Configure provideNgRedux() or NgRedux with initialState.
+const stopPersistence = persistStore(store, persistence);
+// Call stopPersistence() when the store owner is destroyed.
+```
+
+The default serializer uses JSON. Custom `serialize`/`deserialize` functions
+can support application-specific formats. Storage, parsing, and migration
+errors are surfaced to the caller rather than silently discarded.
+
+## 21. Optional Router Integration
+
+**Package entrypoint:** `@angular-redux3/store/router`
+
+The secondary entrypoint is optional and dispatches a Redux action after each
+successful Angular Router navigation. Apps without router support do not need
+to install `@angular/router`.
+
+```typescript
+import { provideReduxRouter } from '@angular-redux3/store/router';
+
+providers: [
+  provideReduxRouter({
+    action: ({ url }) => ({ type: 'ROUTER/NAVIGATION_END', payload: { url } }),
+  }),
+]
+```
+
+The default action is `ROUTER/NAVIGATION_END` with `{ url }` as its payload.
+Provide a reducer for it, or customize the dispatched action as shown above.
+The integration only dispatches successful `NavigationEnd` events and cleans
+up with the Angular environment injector.
+
+## 22. Store Diagnostics
+
+**File:** `src/diagnostics/store-diagnostics.ts`
+
+Add opt-in checks to the existing reducer middleware chain. Diagnostics can
+report non-serializable actions/state and measure reducer-pipeline duration.
+
+```typescript
+provideNgRedux({
+  reducer: rootReducer,
+  initialState,
+  middleware: [
+    createStoreDiagnostics({
+      warnAfterMs: 16,
+      warnOnDuplicateActions: true,
+      warnOnUnhandledActions: true,
+      isActionHandled: action => action.type.startsWith('[Demo]'),
+      onNonSerializable: (kind, path) => console.warn(`${kind} is not serializable at ${path}`),
+      onTiming: ({ action, durationMs }) => metrics.record(action.type, durationMs),
+    }),
+  ],
+});
+```
+
+Serializability checks and timing callbacks can be disabled or customized
+through `StoreDiagnosticsOptions`. Duplicate warnings refer to re-dispatching
+the exact same action object. Unhandled-action reporting requires an
+application-supplied `isActionHandled` predicate to avoid treating valid
+no-op actions as errors. This middleware is intended for development and is
+not enabled unless explicitly added.
