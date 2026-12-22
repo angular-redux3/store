@@ -16,6 +16,7 @@
         "build": "ng build",
         "watch": "ng build --watch --configuration development",
         "test": "ng test",
+        "test:browser": "npm run ci:build && ng run @angular-redux3/store:browser-test",
         "lint": "ng lint",
         "ci:clean": "rimraf ./dist",
         "ci:test": "ng test",
@@ -49,6 +50,11 @@
         "@angular-devkit/build-angular": "^21.0.0",
         "@angular-eslint/eslint-plugin": "^21.0.0",
         "@angular-eslint/template-parser": "^21.0.0",
-        "@angular-eslint/eslint-plugin-template": "^21.0.0"
+        "@angular-eslint/eslint-plugin-template": "^21.0.0",
+        "@types/jasmine": "^5.1.15",
+        "jasmine-core": "^5.13.0",
+        "karma": "^6.4.4",
+        "karma-chrome-launcher": "^3.2.0",
+        "karma-jasmine": "^5.1.0"
     }
 }

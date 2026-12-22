@@ -27,6 +27,18 @@
                 "test": {
                     "builder": "@angular-builders/jest:run"
                 },
+                "browser-test": {
+                    "builder": "@angular-devkit/build-angular:karma",
+                    "options": {
+                        "tsConfig": "projects/angular-redux3/store/tsconfig.browser-spec.json",
+                        "karmaConfig": "projects/angular-redux3/store/karma.conf.js",
+                        "include": ["**/*.browser-spec.ts"],
+                        "polyfills": ["zone.js"],
+                        "aot": true,
+                        "browsers": "ChromeHeadless",
+                        "watch": false
+                    }
+                },
                 "lint": {
                     "builder": "@angular-eslint/builder:lint",
                     "options": {

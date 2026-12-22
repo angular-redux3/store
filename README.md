@@ -52,3 +52,5 @@ Want to hack on angular-redux3/store or any of the related packages? Feel free t
 Here's how to do that:
 1.  Write unit tests. You can check that they work by running `ng test`.
 2.  Run the linter. If your editor doesn't do it automatically, do it manually with `ng lint`.
+
+Run `npm run test:browser` to build the production library and test its public API in ChromeHeadless with Karma. Install Chrome first; if Karma cannot find it, set `CHROME_BIN` to the Chrome or Chromium executable. The suite bootstraps a real Angular app in both Zone.js and zoneless modes and checks that lifecycle, click, and external dispatches reach the reducer and update the rendered selectors.

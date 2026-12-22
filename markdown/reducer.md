@@ -103,6 +103,12 @@ state objects since it involves creating and copying a lot of objects.
 
 The "Draft State" pattern provides a more efficient approach by using a special "draft" object.
 This object is created as a copy of the current state object and is modified in place with the new state changes.
+Draft writes use copy-on-write, so the previous state remains unchanged. Object and array updates,
+property deletion, `Map`/`Set` updates, `Date` setters, and typed-array writes are tracked.
+`WeakMap` and `WeakSet` cannot be copied safely; their mutating methods throw in a reducer draft.
+Replace those values instead of mutating them. Accessing an `ArrayBuffer` from a draft marks the
+state changed and gives the reducer an isolated copy, because JavaScript typed-array constructors
+cannot consume an ArrayBuffer proxy.
 
 Here are some examples of how to use the Draft State pattern in a reducer function:
 ```typescript

@@ -1,0 +1,10 @@
+{
+    "extends": "../../../tsconfig.json",
+    "compilerOptions": {
+        "types": ["jasmine"],
+        "paths": {
+            "@angular-redux3/store": ["./dist/angular-redux3/store"]
+        }
+    },
+    "include": ["src/**/*.browser-spec.ts"]
+}

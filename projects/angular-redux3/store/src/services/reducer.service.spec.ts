@@ -103,25 +103,20 @@ describe('executeMiddlewareChain', () => {
         // Assert that the new state is the same as the original state
         expect(newState).toEqual(state);
     });
-});
 
-describe('cleanup', () => {
-    test('should recursively remove all proxy-related properties from an object', () => {
-        const obj = {
-            prop1: {},
-            prop2: {
-                prop3: {
-                    prop4: {},
-                },
-            },
-            prop5: {},
+    test('should run the complete downstream chain each time middleware calls next', () => {
+        const downstream = jest.fn((state: any, action: any, next: any) => next(state, action));
+        const rootReducer = jest.fn((state: any) => state);
+        const middleware = (_state: any, action: any, next: any) => {
+            next(_state, action);
+            return next(_state, action);
         };
+        const composedReducer = reducerService.composeReducers(rootReducer, [middleware, downstream]);
 
-        const cleanedObj = (reducerService as any).cleanup(obj);
+        composedReducer({}, { type: 'TWICE' });
 
-        expect(cleanedObj.prop1).toEqual({});
-        expect(cleanedObj.prop2.prop3.prop4).toEqual({});
-        expect(cleanedObj.prop5).toEqual({});
+        expect(downstream).toHaveBeenCalledTimes(2);
+        expect(rootReducer).toHaveBeenCalledTimes(2);
     });
 });
 
@@ -138,7 +133,7 @@ describe('produce', () => {
         expect(newState).toEqual(state);
     });
 
-    test('should return the cleaned up state object after modifications have been made', () => {
+    test('should finalize the draft after modifications have been made', () => {
         const state = {
             counter: 0,
             items: [ 'apple', 'banana', 'orange' ]
@@ -176,7 +171,173 @@ describe('produce', () => {
         const produce = (reducerService as any).produce;
 
         expect(produce(<any>'not an object', action, producer)).toBe('not an object');
-        expect(producer).toBeCalledWith('not an object', action);
+        expect(producer).toHaveBeenCalledWith('not an object', action);
+    });
+
+    test.each([null, false, 0, ''])('should honor falsy replacement state %p', (replacementState) => {
+        const state = { value: 'previous' };
+        const nextState = (reducerService as any).produce(
+            state,
+            {},
+            () => replacementState,
+        );
+
+        expect(nextState).toBe(replacementState);
+    });
+
+    test('should update array and object length properties', () => {
+        const state = { items: [1, 2, 3], length: 3 };
+        const nextState = (reducerService as any).produce(state, {}, (draft: any) => {
+            draft.items.length = 1;
+            draft.length = 1;
+        });
+
+        expect(nextState.items).toEqual([1]);
+        expect(nextState.length).toBe(1);
+        expect(state.items).toEqual([1, 2, 3]);
+        expect(state.length).toBe(3);
+    });
+
+    test('should track root and nested property deletions without changing the base state', () => {
+        const state = { remove: true, nested: { remove: true, keep: true } };
+        const nextState = (reducerService as any).produce(state, {}, (draft: any) => {
+            delete draft.remove;
+            delete draft.nested.remove;
+        });
+
+        expect(nextState).toEqual({ nested: { keep: true } });
+        expect(state).toEqual({ remove: true, nested: { remove: true, keep: true } });
+    });
+
+    test('should track properties defined on root and nested drafts', () => {
+        const state = { nested: {} };
+        const nextState = (reducerService as any).produce(state, {}, (draft: any) => {
+            Object.defineProperty(draft, 'rootValue', {
+                value: 1,
+                enumerable: true,
+                configurable: true,
+                writable: true,
+            });
+            Object.defineProperty(draft.nested, 'nestedValue', {
+                value: 2,
+                enumerable: true,
+                configurable: true,
+                writable: true,
+            });
+        });
+
+        expect(nextState).toEqual({ rootValue: 1, nested: { nestedValue: 2 } });
+        expect(state).toEqual({ nested: {} });
+    });
+
+    test('should update frozen input state without mutating it', () => {
+        const state = Object.freeze({
+            count: 0,
+            nested: Object.freeze({ count: 0 }),
+        });
+        const nextState = (reducerService as any).produce(state, {}, (draft: any) => {
+            draft.count++;
+            draft.nested.count++;
+        });
+
+        expect(nextState).toEqual({ count: 1, nested: { count: 1 } });
+        expect(state).toEqual({ count: 0, nested: { count: 0 } });
+    });
+
+    test('should draft mutations to Map, Set, Date, and typed arrays', () => {
+        const state = {
+            map: new Map([['before', 1]]),
+            set: new Set(['before']),
+            date: new Date(0),
+            values: new Uint8Array([1, 2]),
+            buffer: new ArrayBuffer(2),
+        };
+        new Uint8Array(state.buffer)[0] = 1;
+        const nextState = (reducerService as any).produce(state, {}, (draft: any) => {
+            draft.map.set('after', 2);
+            draft.set.add('after');
+            draft.date.setTime(1);
+            draft.values[0] = 9;
+            new Uint8Array(draft.buffer)[0] = 9;
+        });
+
+        expect(nextState.map).toEqual(new Map([['before', 1], ['after', 2]]));
+        expect(nextState.set).toEqual(new Set(['before', 'after']));
+        expect(nextState.date.getTime()).toBe(1);
+        expect(nextState.values).toEqual(new Uint8Array([9, 2]));
+        expect(new Uint8Array(nextState.buffer)).toEqual(new Uint8Array([9, 0]));
+        expect(state.map).toEqual(new Map([['before', 1]]));
+        expect(state.set).toEqual(new Set(['before']));
+        expect(state.date.getTime()).toBe(0);
+        expect(state.values).toEqual(new Uint8Array([1, 2]));
+        expect(new Uint8Array(state.buffer)).toEqual(new Uint8Array([1, 0]));
+    });
+
+    test('should propagate changes to objects stored in Maps and Sets', () => {
+        const mapValue = { count: 0 };
+        const setValue = { count: 0 };
+        const state = {
+            map: new Map([['value', mapValue]]),
+            set: new Set([setValue]),
+        };
+        const nextState = (reducerService as any).produce(state, {}, (draft: any) => {
+            for (const value of draft.map.values()) {
+                value.count++;
+            }
+            for (const value of draft.set) {
+                value.count++;
+            }
+        });
+
+        expect(nextState.map.get('value')).toEqual({ count: 1 });
+        expect(Array.from(nextState.set)).toEqual([{ count: 1 }]);
+        expect(mapValue.count).toBe(0);
+        expect(setValue.count).toBe(0);
+    });
+
+    test('should reject WeakMap and WeakSet mutations instead of mutating the base state', () => {
+        const key = {};
+        const state = { map: new WeakMap([[key, 1]]), set: new WeakSet() };
+
+        expect(() => (reducerService as any).produce(state, {}, (draft: any) => {
+            draft.map.set(key, 2);
+        })).toThrow('WeakMap and WeakSet mutations are not supported');
+        expect(() => (reducerService as any).produce(state, {}, (draft: any) => {
+            draft.set.add(key);
+        })).toThrow('WeakMap and WeakSet mutations are not supported');
+        expect(state.map.get(key)).toBe(1);
+    });
+
+    test('should preserve cycles and avoid recursively traversing the base graph', () => {
+        const state: any = { count: 0 };
+        state.self = state;
+        const nextState = (reducerService as any).produce(state, {}, (draft: any) => {
+            draft.count++;
+        });
+
+        expect(nextState.count).toBe(1);
+        expect(nextState.self).toBe(nextState);
+        expect(state.count).toBe(0);
+    });
+
+    test('should preserve custom object prototypes while drafting', () => {
+        class Counter {
+            constructor(public value: number) {}
+
+            doubled(): number {
+                return this.value * 2;
+            }
+        }
+
+        const state = { counter: new Counter(1) };
+        const nextState = (reducerService as any).produce(state, {}, (draft: any) => {
+            draft.counter.value++;
+        });
+
+        expect(nextState.counter).toBeInstanceOf(Counter);
+        expect(nextState.counter.value).toBe(2);
+        expect(nextState.counter.doubled()).toBe(4);
+        expect(state.counter.value).toBe(1);
     });
 });
 
@@ -353,14 +514,6 @@ describe('Handle object types without creating proxy', () => {
         expect(newState).not.toBe(state);
         expect(newState.startDate._isProxy).toBeUndefined();
         expect(newState.timestamp._isProxy).toBeUndefined();
-    });
-});
-
-describe('Utility function', () => {
-    test('Should clean object from proxy rerun if is not an object.', () => {
-        const result = (reducerService as any).cleanup('test');
-
-        expect(result).toBe('test');
     });
 });
 
