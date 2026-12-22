@@ -5,6 +5,12 @@ on:
         tags:
             - '[0-9]+.[0-9]+.[0-9]+'
             - 'v[0-9]+.[0-9]+.[0-9]+'
+    workflow_dispatch:
+        inputs:
+            version:
+                description: Package version to stage; must match the package manifest
+                required: true
+                type: string
 
 permissions:
     contents: read
@@ -25,16 +31,20 @@ jobs:
                     node-version: '24'
                     registry-url: 'https://registry.npmjs.org'
                     package-manager-cache: false
-            -   name: Verify package version matches the tag
+            -   name: Install npm with staged publishing support
+                run: npm install --global 'npm@^11.15.0'
+            -   name: Verify release version matches the package
+                env:
+                    RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
                 run: |
                     version=$(node -p "require('./projects/angular-redux3/store/package.json').version")
-                    if [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
-                        echo "::error::Tag $GITHUB_REF_NAME does not match package version $version"
+                    if [ "${RELEASE_VERSION#v}" != "$version" ]; then
+                        echo "::error::Release version $RELEASE_VERSION does not match package version $version"
                         exit 1
                     fi
             -   run: npm ci
             -   run: npm run ci:test
             -   run: npm run ci:build
-            -   name: Publish with npm Trusted Publishing
+            -   name: Stage with npm Trusted Publishing
                 working-directory: dist/angular-redux3/store
-                run: npm publish --access public
+                run: npm stage publish
