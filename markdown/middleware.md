@@ -1,54 +1,32 @@
-# Redux middleware 
-Redux-Middleware is a function that sits between the action creator and reducer in the Redux data flow process.
-Its purpose is to intercept and process actions before they are sent to the reducers.
-To use middleware, you must first define a middleware function that conforms to the Redux middleware API.
-The middleware function is then added to the middleware chain using the `applyMiddleware` function provided by the `redux` package.
-Here is an example of how to define and use middleware in an application:
+# Redux middleware
+
+Native Redux middleware wraps dispatch. With either Redux 4.2.1 or Redux 5, pass the store enhancer returned by Redux's `applyMiddleware` in `enhancers`. This is separate from the library's `middleware` option, which runs inside the reducer.
 
 ```typescript
-@NgModule({
-    declarations: [],
-    imports: [
-        CommonModule,
-        NgReduxModule
-    ]
-})
-export class StoreModule {
-    constructor(ngRedux: NgRedux<IAppState>, devTools: DevToolsExtension) {
-        let enhancer: Array<any> = [];
-        
-        // Define a middleware function
-        const myMiddleware = store => next => action => {
-            console.log('Dispatching action:', action);
-            const result = next(action);
-            console.log('New state:', store.getState());
-            return result;
-        };
+import { provideNgRedux } from '@angular-redux3/store';
+import { applyMiddleware } from 'redux';
+import type { Middleware as ReduxMiddleware } from 'redux';
+import { INITIAL_STATE, rootReducer } from './state';
 
-        if (devTools.enhancer() && isDevMode())
-            enhancer = [
-                devTools.enhancer(),
-                applyMiddleware(myMiddleware)
-            ];
-        
-        ngRedux.configureStore(rootReducer, INITIAL_STATE, [], enhancer);
-    }
-}
+const logger: ReduxMiddleware = store => next => action => {
+    console.log('Dispatching:', action);
+    const result = next(action);
+    console.log('New state:', store.getState());
+    return result;
+};
+
+export const appConfig = {
+    providers: [
+        provideNgRedux({
+            reducer: rootReducer,
+            initialState: INITIAL_STATE,
+            enhancers: [applyMiddleware(logger)],
+        }),
+    ],
+};
 ```
 
-In this example, the `myMiddleware` function is defined with three parameters: `store`, `next`, and `action`.
-- `store` parameter provides access to the Redux store.
-- `next` is a function that calls the next middleware in the chain (or the reducer, if it is the last middleware).
-- `action` is the current action being dispatched.
-
-The `myMiddleware` function logs the action to the console, calls the next middleware in the chain (or the reducer), 
-logs the new state to the console, and returns the result.
-The middleware function is then applied to the Redux store using the `applyMiddleware` function provided by the redux package.
-This function *takes one or more middleware* functions as arguments and returns a store `enhancer` that applies the middleware to the store's dispatch function.
-
-> Note that middleware can also modify the `action` before it is sent to the reducer or dispatch additional actions.
-> To modify the `action`, simply modify the `action` parameter before calling `next(action)`.
-> To dispatch additional actions, call `store.dispatch` within the middleware function.
+For an NgModule-based app, pass `[applyMiddleware(logger)]` as the fourth argument to `ngRedux.configureStore()`. Redux 5 types the incoming `action` and the return value from `next(action)` as `unknown`. Narrow the value before reading properties such as `action.type`; forwarding it unchanged works with both majors. See the [Redux migration guide](https://redux.js.org/usage/migrations/migrating-rtk-2#middleware-type-changed---middleware-action-and-next-are-typed-as-unknown) for details.
 
 # Reducer middleware
 angular-redux3 Middleware is a function that sits between reducers in the `angular-redux3/store` data flow process.

@@ -7,8 +7,6 @@ on:
     push:
         branches: [ main ]
     pull_request:
-        types:
-            - opened
 
 jobs:
     build:
@@ -16,11 +14,15 @@ jobs:
 
         strategy:
             matrix:
-                # Use Node versions compatible with Angular 21 per compatibility matrix
-                node: [ '20.19.x', '22.12.x', '24.x' ]
+                # Use Node versions compatible with Angular 22 per compatibility matrix
+                node: [ '22.22.3', '24.x', '26.x' ]
+                redux: [ '4.2.1' ]
+                include:
+                    - node: '24.x'
+                      redux: '5.0.1'
                 # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
 
-        name: Node ${{ matrix.node }}
+        name: Node ${{ matrix.node }} / Redux ${{ matrix.redux }}
         steps:
             -   uses: actions/checkout@v3
             -   name: Use Node.js ${{ matrix.node }}
@@ -31,8 +33,21 @@ jobs:
             -   name: Install Dependencies
                 run: npm ci
 
+            -   name: Select Redux version
+                env:
+                    REDUX_VERSION: ${{ matrix.redux }}
+                run: |
+                    if [ "$(node -p "require('redux/package.json').version")" != "$REDUX_VERSION" ]; then
+                        npm install --no-save "redux@$REDUX_VERSION"
+                    fi
+                    test "$(node -p "require('redux/package.json').version")" = "$REDUX_VERSION"
+
             -   name: Run Unit Tests
                 run: npm run ci:test
+
+            -   name: Run Browser Integration Tests
+                if: matrix.node == '24.x'
+                run: npm run test:browser
 
             -   name: Clean Distribution Directory
                 run: npm run ci:clean

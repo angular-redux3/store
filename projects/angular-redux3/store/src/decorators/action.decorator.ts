@@ -37,7 +37,7 @@ export const Action = (target: any, functionName: string): void => {
     const TargetClass = target.constructor;
     const actionName = `${TargetClass.name }/${functionName}`;
 
-    if (!TargetClass.actions) {
+    if (!Object.prototype.hasOwnProperty.call(TargetClass, 'actions') || !TargetClass.actions) {
         TargetClass.actions = {};
     }
 
@@ -46,7 +46,7 @@ export const Action = (target: any, functionName: string): void => {
             type: actionName
         };
 
-        if (payload) {
+        if (payload !== undefined) {
             action['payload'] = payload;
         }
 

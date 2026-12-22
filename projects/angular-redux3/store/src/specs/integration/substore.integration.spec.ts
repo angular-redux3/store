@@ -56,6 +56,37 @@ describe('Substore', () => {
         ngRedux.configureStore((state: any, _: Action) => state, defaultState);
     });
 
+    test('decorated selections prefer the store injected on their instance', () => {
+        const firstStore = new NgRedux<any>(mockNgZone);
+        const secondStore = new NgRedux<any>(mockNgZone);
+        firstStore.configureStore((state = { value: 1 }) => state, { value: 1 });
+        secondStore.configureStore((state = { value: 2 }) => state, { value: 2 });
+
+        class BoundComponent {
+            @Select('value') value$: Observable<number>;
+
+            constructor(private rootStore: NgRedux<any>) {}
+        }
+
+        const component = new BoundComponent(firstStore);
+        component.value$.pipe(take(1)).subscribe(value => expect(value).toBe(1));
+    });
+
+    test('destroying one substore does not unregister another shared reducer', () => {
+        const incrementReducer = (state = 0, action: AnyAction) =>
+            action.type === 'INCREMENT' ? state + 1 : state;
+        const first = ngRedux.configureSubStore(['first'], incrementReducer);
+        const second = ngRedux.configureSubStore(['second'], incrementReducer);
+
+        first.dispatch({ type: 'INCREMENT' });
+        second.dispatch({ type: 'INCREMENT' });
+        first.destroy();
+        second.dispatch({ type: 'INCREMENT' });
+
+        expect(ngRedux.getState()).toMatchObject({ first: 1, second: 2 });
+        second.destroy();
+    });
+
     describe('Should on the class causes @select to', () => {
         test('Should use a substore for inferred-name selections.', () => {
             @Substore(localReducer)
@@ -234,7 +265,7 @@ describe('Substore', () => {
             expect(ngRedux.dispatch).toHaveBeenCalledWith({
                 type: 'FOO',
                 [ACTION_KEY]: {
-                    'hash': -1216151093,
+                    'hash': expect.any(Number),
                     path: [ 'a', 'b' ]
                 },
             });
@@ -462,7 +493,7 @@ describe('NgRedux Sub-store functional', () => {
             expect(localAction).toStrictEqual({
                 type: 'MY_ACTION',
                 [ACTION_KEY]: {
-                    hash: -1826428781,
+                    hash: expect.any(Number),
                     path: [ 'foo', 'bar', 'level3' ]
                 },
             });

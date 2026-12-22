@@ -94,7 +94,7 @@ export class DecoratorFlagComponent {
             return this.factorySubstoreInstance(basePath, reducer);
         }
 
-        return NgRedux.store;
+        return this.getRootStore();
     }
 
     /**
@@ -121,9 +121,15 @@ export class DecoratorFlagComponent {
 
         if (!this.substoreCache.instance || this.substoreCache.cachePath !== cachePath) {
             this.substoreCache.cachePath = cachePath;
-            this.substoreCache.instance = NgRedux.store.configureSubStore(basePath, reducer);
+            this.substoreCache.instance = this.getRootStore().configureSubStore(basePath, reducer);
         }
 
         return this.substoreCache.instance;
+    }
+
+    private getRootStore(): NgRedux<any> {
+        const injectedStore = Object.values(this.decoratedInstance)
+            .find(value => value instanceof NgRedux);
+        return injectedStore ?? NgRedux.store;
     }
 }

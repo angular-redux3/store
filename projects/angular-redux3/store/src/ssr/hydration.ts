@@ -40,7 +40,7 @@ export interface HydrationConfig<RootState> {
     /** Optional middleware. */
     middleware?: Middleware[];
     /** Optional store enhancers. */
-    enhancers?: Array<StoreEnhancer<RootState>>;
+    enhancers?: StoreEnhancer[];
     /** Optional custom serializer. Default: JSON.stringify */
     serializer?: (state: RootState) => string;
     /** Optional custom deserializer. Default: JSON.parse */

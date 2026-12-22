@@ -17,7 +17,6 @@ import type { Reducer, Store, StoreEnhancer } from 'redux';
  */
 
 import { NgRedux } from './ng-redux.service';
-import { ReducerService } from './reducer.service';
 import { SubStoreService } from './sub-store.service';
 
 /**
@@ -81,7 +80,7 @@ describe('NgRedux', () => {
             const setStoreSpy = jest.spyOn(ngRedux as any, 'setStore');
             const expectedStore = {} as any;
 
-            jest.spyOn(ReducerService.getInstance(), 'composeReducers').mockReturnValue(() => expectedStore);
+            jest.spyOn(ngRedux.getReducerService(), 'composeReducers').mockReturnValue(() => expectedStore);
             jest.spyOn<any, any>(compose, 'apply').mockReturnValue(mockReduxCompose);
 
             // Act
@@ -89,8 +88,24 @@ describe('NgRedux', () => {
 
             // Assert
             expect(mockReduxCompose).toHaveBeenCalledWith(createStore);
-            expect(ReducerService.getInstance().composeReducers).toHaveBeenCalledWith(reducer, middleware);
+            expect(ngRedux.getReducerService().composeReducers).toHaveBeenCalledWith(reducer, middleware);
             expect(setStoreSpy).toHaveBeenCalled();
+        });
+
+        test('should isolate reducer replacement state between store instances', () => {
+            const first = new NgRedux<any>();
+            const second = new NgRedux<any>();
+            first.configureStore((state: any = { first: 0 }, action) =>
+                action.type === 'INCREMENT_FIRST' ? { first: state.first + 1 } : state,
+            { first: 0 });
+            second.configureStore((state: any = { second: 0 }, action) =>
+                action.type === 'INCREMENT_SECOND' ? { second: state.second + 1 } : state,
+            { second: 0 });
+
+            first.dispatch({ type: 'INCREMENT_FIRST' });
+
+            expect(first.getState()).toEqual({ first: 1 });
+            expect(second.getState()).toEqual({ second: 0 });
         });
     });
 
@@ -99,7 +114,7 @@ describe('NgRedux', () => {
             const reducer = (state = {}) => state;
             const initState = {};
 
-            jest.spyOn(ReducerService.getInstance(), 'composeReducers').mockReturnValue(() => initState);
+            jest.spyOn(ngRedux.getReducerService(), 'composeReducers').mockReturnValue(() => initState);
             jest.spyOn<any, any>(compose, 'apply').mockReturnValue(mockReduxCompose);
             jest.spyOn<any, any>(compose, 'apply').mockReturnValue(mockReduxCompose);
 
@@ -116,7 +131,7 @@ describe('NgRedux', () => {
 
         beforeEach(() => {
             spyReplaceReducer = jest.spyOn(
-                ReducerService.getInstance(),
+                ngRedux.getReducerService(),
                 'composeReducers'
             ).mockReturnValueOnce(reducer);
         });
@@ -164,7 +179,7 @@ describe('NgRedux', () => {
 
         beforeEach(() => {
             jest.spyOn(
-                ReducerService.getInstance(),
+                ngRedux.getReducerService(),
                 'composeReducers'
             ).mockReturnValueOnce(reducer);
 
@@ -225,14 +240,14 @@ describe('NgRedux', () => {
 
     describe('replaceReducer', () => {
         beforeEach(() => {
-            ReducerService.getInstance().replaceReducer = jest.fn();
+            ngRedux.getReducerService().replaceReducer = jest.fn();
         });
 
         test('should call ReducerService replaceReducer with nextReducer', () => {
             const nextReducer = jest.fn();
             ngRedux.replaceReducer(nextReducer);
 
-            expect(ReducerService.getInstance().replaceReducer).toHaveBeenCalledWith(nextReducer);
+            expect(ngRedux.getReducerService().replaceReducer).toHaveBeenCalledWith(nextReducer);
         });
     });
 

@@ -100,7 +100,6 @@ export function storeSignal<T>(
     selector?: Selector<any, T>,
     comparator?: Comparator
 ): Signal<T> {
-    const store = NgRedux.store;
-
+    const store = inject(NgRedux);
     return selectSignal<any, T>(store, selector, comparator);
 }

@@ -145,7 +145,7 @@ export function createEntityAdapter<T>(config?: EntityAdapterConfig<T>): EntityA
 
         const sortedEntities = state.ids
             .map(id => state.entities[id])
-            .filter(Boolean)
+            .filter(entity => entity !== undefined)
             .sort(sortComparer);
 
         return {
@@ -156,7 +156,7 @@ export function createEntityAdapter<T>(config?: EntityAdapterConfig<T>): EntityA
 
     function getInitialState(additionalState?: any): any {
         const base: EntityState<T> = { ids: [], entities: {} };
-        return additionalState ? { ...base, ...additionalState } : base;
+        return additionalState !== undefined ? { ...base, ...additionalState } : base;
     }
 
     function addOne(state: EntityState<T>, entity: T): EntityState<T> {
@@ -166,6 +166,7 @@ export function createEntityAdapter<T>(config?: EntityAdapterConfig<T>): EntityA
         }
 
         const newState: EntityState<T> = {
+            ...state,
             ids: [...state.ids, id],
             entities: { ...state.entities, [id]: entity },
         };
@@ -190,7 +191,7 @@ export function createEntityAdapter<T>(config?: EntityAdapterConfig<T>): EntityA
             ids.push(id);
         }
 
-        const newState: EntityState<T> = { ids, entities: newEntities };
+        const newState: EntityState<T> = { ...state, ids, entities: newEntities };
         return sortEntities(newState);
     }
 
@@ -199,6 +200,7 @@ export function createEntityAdapter<T>(config?: EntityAdapterConfig<T>): EntityA
         const exists = state.entities[id] !== undefined;
 
         const newState: EntityState<T> = {
+            ...state,
             ids: exists ? [...state.ids] : [...state.ids, id],
             entities: { ...state.entities, [id]: entity },
         };
@@ -214,6 +216,7 @@ export function createEntityAdapter<T>(config?: EntityAdapterConfig<T>): EntityA
         delete newEntities[id];
 
         return {
+            ...state,
             ids: state.ids.filter(existingId => existingId !== id),
             entities: newEntities,
         };
@@ -227,18 +230,19 @@ export function createEntityAdapter<T>(config?: EntityAdapterConfig<T>): EntityA
         return result;
     }
 
-    function removeAll(_state: EntityState<T>): EntityState<T> {
-        return { ids: [], entities: {} };
+    function removeAll(state: EntityState<T>): EntityState<T> {
+        return { ...state, ids: [], entities: {} };
     }
 
     function updateOne(state: EntityState<T>, update: { id: string | number; changes: Partial<T> }): EntityState<T> {
         const existing = state.entities[update.id];
-        if (!existing) {
+        if (existing === undefined) {
             return state;
         }
 
         const updated = { ...existing, ...update.changes };
         const newState: EntityState<T> = {
+            ...state,
             ids: [...state.ids],
             entities: { ...state.entities, [update.id]: updated },
         };
@@ -272,7 +276,8 @@ export function createEntityAdapter<T>(config?: EntityAdapterConfig<T>): EntityA
     function getSelectors(selectState?: (rootState: any) => EntityState<T>): any {
         const selectIds = (state: EntityState<T>) => state.ids;
         const selectEntities = (state: EntityState<T>) => state.entities;
-        const selectAll = (state: EntityState<T>) => state.ids.map(id => state.entities[id]).filter(Boolean);
+        const selectAll = (state: EntityState<T>) =>
+            state.ids.map(id => state.entities[id]).filter(entity => entity !== undefined);
         const selectTotal = (state: EntityState<T>) => state.ids.length;
 
         if (selectState) {

@@ -11,13 +11,13 @@ It provides a set of services and decorators that make it easy to manage your ap
 [![downloads per month](https://img.shields.io/npm/dm/@angular-redux3/store.svg)](https://www.npmjs.com/package/@angular-redux3/store)
 
 ## Support
-We currently provide support for the following runtime/tooling versions:
 
-- **Angular:** `21.x`
-- **Redux:** `4.2.1`
-- **RxJS:** `^6.5.3` or `^7.4.0`
-- **TypeScript:** `>=5.9.0 <6.0.0`
-- **Node.js:** `20.19.0`, `22.12.0`, or `24.0.0`
+| Angular | `@angular-redux3/store` | Redux | TypeScript | Node.js |
+| --- | --- | --- | --- | --- |
+| 22.x | 22.x | `^4.2.1` or `^5.0.0` | `>=6.0.0 <6.1.0` | `^22.22.3`, `^24.15.0`, or `^26.0.0` |
+| 21.x | 21.x | `^4.2.1` (recommended) | `>=5.9.0 <6.0.0` | `^20.19.0`, `^22.12.0`, or `^24.0.0` |
+
+Both library lines allow RxJS `^6.5.3` or `^7.4.0`. On 22.x, you can keep Redux 4 when upgrading Angular or use Redux 5 without a separate adapter. Use string action types with both Redux majors. See the [quickstart](markdown/quickstart.md) for install commands and the [middleware guide](markdown/middleware.md) for Redux 5 typing differences.
 
 ## Changes from @angular-redux/store
 
@@ -35,6 +35,7 @@ with substore => Substore, dispatch => Dispatch etc.
 - [Sub store](markdown/sub-store.md).
 - [Middleware](markdown/middleware.md).
 - [Mocks](markdown/mock.md).
+- [Changelog](CHANGELOG.md).
 
 ## Plugins
 
@@ -48,15 +49,17 @@ with substore => Substore, dispatch => Dispatch etc.
 
 ## Hacking on angular-redux/store
 
+The workspace builds with Angular 22.0.x so the published library works with applications on the first Angular 22 minor as well as later 22.x releases.
+
 Want to hack on angular-redux3/store or any of the related packages? Feel free to do so, but please test your changes before making any PRs.
 Here's how to do that:
 1.  Write unit tests. You can check that they work by running `ng test`.
 2.  Run the linter. If your editor doesn't do it automatically, do it manually with `ng lint`.
 
-Run `npm run test:browser` to build the production library and test its public API in ChromeHeadless with Karma. Install Chrome first; if Karma cannot find it, set `CHROME_BIN` to the Chrome or Chromium executable. The suite bootstraps a real Angular app in both Zone.js and zoneless modes and checks that lifecycle, click, and external dispatches reach the reducer and update the rendered selectors.
+Run `npm run test:browser` to build the production library and test its public API in ChromeHeadless with Karma. Install Chrome first; if Karma cannot find it, set `CHROME_BIN` to the Chrome or Chromium executable. The suite bootstraps a real Angular app in both Zone.js and zoneless modes and checks that lifecycle, click, and external dispatches reach the reducer and update the rendered selectors. CI runs the suite with both Redux 4 and Redux 5.
 
 ## Publishing to npm
 
 In the npm settings for [`@angular-redux3/store`](https://www.npmjs.com/package/@angular-redux3/store), add a GitHub Actions [trusted publisher](https://docs.npmjs.com/trusted-publishers/) with owner `angular-redux3`, repository `store`, and workflow filename `publish.yml`. Allow `npm stage publish` (stage-only is recommended) and leave the environment name empty. No npm token secret is needed.
 
-For a release, update the version in [the library package manifest](projects/angular-redux3/store/package.json), then push a new, matching version tag from a commit that contains the workflow. Tags can be `X.Y.Z` or `vX.Y.Z`. The workflow runs unit tests, builds the Angular package, and stages the package from `dist/angular-redux3/store`. A maintainer must review and approve the staged version on npm with 2FA before it becomes publicly available.
+For a release, update the version in [the library package manifest](projects/angular-redux3/store/package.json) and record the changes in the [changelog](CHANGELOG.md). Push a new, matching version tag (`X.Y.Z` or `vX.Y.Z`) from a commit that contains the workflow. The workflow runs unit tests, builds the Angular package, runs Karma against the built package, and stages it from `dist/angular-redux3/store`. A maintainer must review and approve the staged version on npm with 2FA before it becomes publicly available. Add the publication date to the changelog after approval.

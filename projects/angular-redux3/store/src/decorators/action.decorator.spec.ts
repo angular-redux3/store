@@ -3,6 +3,7 @@
  */
 
 import { Action } from './action.decorator';
+import { AbstractReducer } from '../abstract/reducer.abstract';
 
 describe('Action', () => {
     class ExampleReducer {
@@ -41,5 +42,31 @@ describe('Action', () => {
             type: 'ExampleReducer/exampleFunction',
             payload: { test: 'test' }
         });
+    });
+
+    test.each([0, false, '', null])('should preserve a falsy payload: %p', payload => {
+        expect(ExampleReducer.actions.exampleFunction(payload)).toEqual({
+            type: 'ExampleReducer/exampleFunction',
+            payload,
+        });
+    });
+
+    test('should keep action creators isolated between reducer subclasses', () => {
+        class FirstReducer extends AbstractReducer {
+            @Action
+            update(payload: unknown) {
+                return payload;
+            }
+        }
+
+        class SecondReducer extends AbstractReducer {
+            @Action
+            update(payload: unknown) {
+                return payload;
+            }
+        }
+
+        expect(FirstReducer.actions['update']()).toEqual({ type: 'FirstReducer/update' });
+        expect(SecondReducer.actions['update']()).toEqual({ type: 'SecondReducer/update' });
     });
 });

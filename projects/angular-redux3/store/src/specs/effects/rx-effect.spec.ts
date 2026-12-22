@@ -87,6 +87,23 @@ describe('rxEffect', () => {
         effectRef.destroy();
         effectRef.destroy(); // Double destroy should be safe
     });
+
+    it('should manually retrigger with the current selected value', () => {
+        const values: number[] = [];
+        const effectRef = rxEffect(
+            store,
+            (state: any) => state.value,
+            value => {
+                values.push(value);
+                return EMPTY;
+            },
+        );
+
+        effectRef.trigger();
+
+        expect(values).toEqual([0, 0]);
+        effectRef.destroy();
+    });
 });
 
 describe('rxActionEffect', () => {
@@ -154,6 +171,7 @@ describe('rxActionEffect', () => {
     });
 
     it('should clean up and restore original dispatch on destroy', () => {
+        const originalDispatch = store.dispatch;
         const effectRef = rxActionEffect(
             store,
             ['TEST'],
@@ -161,14 +179,34 @@ describe('rxActionEffect', () => {
         );
 
         // dispatch is wrapped
+        expect(store.dispatch).not.toBe(originalDispatch);
         effectRef.destroy();
 
-        // After destroy, dispatch should still work normally
+        expect(store.dispatch).toBe(originalDispatch);
         expect(() => store.dispatch({ type: 'SET_VALUE', payload: 5 })).not.toThrow();
         expect(store.getState().value).toBe(5);
     });
 
+    it('should manually retrigger with the last matching action', () => {
+        const actions: AnyAction[] = [];
+        const effectRef = rxActionEffect(
+            store,
+            ['SET_VALUE'],
+            action => {
+                actions.push(action);
+                return EMPTY;
+            },
+        );
+
+        store.dispatch({ type: 'SET_VALUE', payload: 11 });
+        effectRef.trigger();
+
+        expect(actions.map(action => action['payload'])).toEqual([11, 11]);
+        effectRef.destroy();
+    });
+
     it('should allow multiple rxActionEffect instances without breaking dispatch chain', (done) => {
+        const originalDispatch = store.dispatch;
         const actionsA: string[] = [];
         const actionsB: string[] = [];
 
@@ -206,6 +244,7 @@ describe('rxActionEffect', () => {
                 effectB.destroy();
 
                 // Store dispatch should still work after all cleanups
+                expect(store.dispatch).toBe(originalDispatch);
                 expect(() => store.dispatch({ type: 'SET_VALUE', payload: 10 })).not.toThrow();
                 expect(store.getState().value).toBe(10);
                 done();

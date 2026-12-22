@@ -13,7 +13,6 @@ import { distinctUntilChanged, map } from 'rxjs';
 
 import { NgRedux } from '../services/ng-redux.service';
 import { SubStoreService } from '../services/sub-store.service';
-import { ReducerService } from '../services/reducer.service';
 import { PathSelector, Selector, Comparator } from '../interfaces/store.interface';
 
 /**
@@ -69,17 +68,15 @@ export class ComponentStoreSlice<SliceState> {
             ? [...config.basePath, config.key]
             : [config.key];
 
-        // Initialize slice state if not present
         const currentState = rootStore.getState();
-        if (!this.getNestedValue(currentState, this.path)) {
-            rootStore.dispatch({
-                type: `@@COMPONENT_STORE/INIT/${config.key}`,
-                payload: config.initialState,
-            });
-        }
+        const initialSliceState = this.getNestedValue(currentState, this.path);
+        const reducer: Reducer<SliceState> = (state = config.initialState, action) =>
+            config.reducer(state, action);
 
-        // Create a sub-store for this slice
-        this.subStore = rootStore.configureSubStore<SliceState>(this.path, config.reducer);
+        this.subStore = rootStore.configureSubStore<SliceState>(this.path, reducer);
+        if (initialSliceState === undefined) {
+            this.subStore.dispatch({ type: '@@COMPONENT_STORE/INIT' });
+        }
 
         // Auto-cleanup on destroy
         if (this.destroyRef) {
@@ -128,6 +125,7 @@ export class ComponentStoreSlice<SliceState> {
     destroy(): void {
         this.subscriptions.forEach(s => s.unsubscribe());
         this.subscriptions = [];
+        this.subStore.destroy();
     }
 
     private getNestedValue(obj: any, path: PathSelector): any {
@@ -159,7 +157,7 @@ export class ComponentStoreSlice<SliceState> {
 export function createComponentSlice<SliceState>(
     config: ComponentSliceConfig<SliceState>
 ): ComponentStoreSlice<SliceState> {
-    const rootStore = NgRedux.store as NgRedux<any>;
+    const rootStore = inject(NgRedux) as NgRedux<any>;
     let destroyRef: DestroyRef | undefined;
 
     try {

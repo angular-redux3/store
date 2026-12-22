@@ -28,6 +28,11 @@ describe('getSelectorType', () => {
         expect(getSelectorType()).toBe('nil');
     });
 
+    test('treats empty-string and zero selectors as properties', () => {
+        expect(getSelectorType('')).toBe('property');
+        expect(getSelectorType(0)).toBe('property');
+    });
+
     test.each([
         [ 'propName', 'property' ],
         [ 3, 'property' ],
@@ -112,6 +117,11 @@ describe('resolver', () => {
 
                 expect.assertions(1);
                 expect(reducer(state)).toStrictEqual(undefined);
+            });
+
+            test('should select a falsy property key', () => {
+                expect(resolver('')({ '': 'empty-key' })).toBe('empty-key');
+                expect(resolver(0)(['zero'])).toBe('zero');
             });
         });
 

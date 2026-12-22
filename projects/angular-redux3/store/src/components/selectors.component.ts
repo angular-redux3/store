@@ -28,7 +28,7 @@ import { FunctionSelector, PathSelector, PropertySelector, Selector } from '../i
  */
 
 export function getSelectorType<RootState, S>(selector?: Selector<RootState, S>): string {
-    if (!selector) {
+    if (selector === undefined) {
         return 'nil';
     }
     if (Array.isArray(selector)) {
@@ -60,7 +60,7 @@ export function resolver<RootState, State>(selector?: Selector<RootState, State>
 
     switch (type) {
         case 'property':
-            return (state: any): any => state ? state[selector as PropertySelector] : undefined;
+            return (state: any): any => state != null ? state[selector as PropertySelector] : undefined;
 
         case 'path':
             return (state: RootState): any => get(state, selector as PathSelector);

@@ -38,16 +38,7 @@ describe('ComponentStoreSlice', () => {
         }
     };
 
-    const rootReducer: Reducer<IAppState, AnyAction> = (
-        state: IAppState = {},
-        action,
-    ) => {
-        if (action.type?.startsWith('@@COMPONENT_STORE/INIT/')) {
-            const key = action.type.replace('@@COMPONENT_STORE/INIT/', '');
-            return { ...state, [key]: action['payload'] };
-        }
-        return state;
-    };
+    const rootReducer: Reducer<IAppState, AnyAction> = (state: IAppState = {}) => state;
 
     const mockNgZone = new MockNgZone({ enableLongStackTrace: false }) as NgZone;
 
@@ -71,11 +62,8 @@ describe('ComponentStoreSlice', () => {
         expect(slice).toBeDefined();
     });
 
-    test('Should dispatch init action.', () => {
-        const spy = jest.fn();
-        ngRedux.subscribe(spy);
-
-        new ComponentStoreSlice<ISliceState>(
+    test('Should initialize without requiring root reducer handling.', () => {
+        const slice = new ComponentStoreSlice<ISliceState>(
             {
                 key: 'myComponent',
                 reducer: sliceReducer,
@@ -84,6 +72,7 @@ describe('ComponentStoreSlice', () => {
             ngRedux,
         );
 
+        expect(slice.getState()).toEqual({ value: 0, label: 'init' });
         expect(ngRedux.getState().myComponent).toEqual({
             value: 0,
             label: 'init',
@@ -124,6 +113,21 @@ describe('ComponentStoreSlice', () => {
         expect(state).toEqual({ value: 42, label: 'test' });
     });
 
+    test('Should preserve an existing falsy slice state.', () => {
+        const numericStore = new NgRedux<any>(mockNgZone);
+        numericStore.configureStore((state: any = {}) => state, { counter: 0 });
+        const slice = new ComponentStoreSlice<number>(
+            {
+                key: 'counter',
+                reducer: (state = 7) => state,
+                initialState: 7,
+            },
+            numericStore,
+        );
+
+        expect(slice.getState()).toBe(0);
+    });
+
     test('Should destroy and clean up subscriptions.', () => {
         const slice = new ComponentStoreSlice<ISliceState>(
             {
@@ -134,8 +138,9 @@ describe('ComponentStoreSlice', () => {
             ngRedux,
         );
 
-        // Create some subscriptions via selectSignal
-        // Just call destroy and ensure no errors
+        slice.selectSignal();
+        expect(ngRedux.getReducerService().getSubReducerCount()).toBe(1);
         expect(() => slice.destroy()).not.toThrow();
+        expect(ngRedux.getReducerService().getSubReducerCount()).toBe(0);
     });
 });

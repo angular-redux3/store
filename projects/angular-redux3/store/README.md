@@ -11,10 +11,13 @@ It provides a set of services and decorators that make it easy to manage your ap
 [![npm version](https://img.shields.io/npm/v/@angular-redux3/store.svg)](https://www.npmjs.com/package/@angular-redux3/store)
 [![downloads per month](https://img.shields.io/npm/dm/@angular-redux3/store.svg)](https://www.npmjs.com/package/@angular-redux3/store)
 
-## support
-We currently provide support for `Angular` versions `14` and `15`, as well as `Redux` version `4.2.1` and `RxJS` version `7.8.0`.
-In the near future, our support will be extended to include backwards compatibility with `RxJS` version `7.5.0`,
-and support for `Angular` versions `12` and `13`, while continuing to support `Redux` version `4.2.1`.
+## Support
+
+Use `@angular-redux3/store@22` with Angular `22.x`, Redux `^4.2.1` or `^5.0.0`, and RxJS `^6.5.3` or `^7.4.0`. No Redux adapter is needed. Use string action types with either Redux major.
+
+Angular 22 requires TypeScript `>=6.0.0 <6.1.0` and Node.js `^22.22.3`, `^24.15.0`, or `^26.0.0`. For Angular `21.x`, stay on `@angular-redux3/store@21` with Redux 4.2.1.
+
+See the [compatibility matrix](https://github.com/angular-redux3/store#support) for both library lines and the [changelog](https://github.com/angular-redux3/store/blob/main/CHANGELOG.md) for release history.
 
 ## Changes from @angular-redux/store
 
@@ -24,13 +27,13 @@ with substore => Substore, dispatch => Dispatch etc.
 
 ## Getting Started
 
-- I already know what Redux and RxJS are. [Give me the TL;DR](markdown/quickstart.md).
+- I already know what Redux and RxJS are. [Give me the TL;DR](https://github.com/angular-redux3/store/blob/main/markdown/quickstart.md).
 - Take me to the [API docs](https://angular-redux3.github.io/store).
 - [Select](markdown/select.md).
-- [Dispatch](markdown/dispatch.md).
+- [Dispatch](https://github.com/angular-redux3/store/blob/main/markdown/dispatch.md).
 - [Reducer](markdown/reducer.md).
 - [Sub store](markdown/sub-store.md).
-- [Middleware](markdown/middleware.md).
+- [Middleware](https://github.com/angular-redux3/store/blob/main/markdown/middleware.md).
 - [Mocks](markdown/mock.md).
 
 ## Plugins

@@ -26,22 +26,20 @@ describe('SubStoreService', () => {
     let reducerService: ReducerService;
     let subStoreService: SubStoreService<any>;
     let mockUnsubscribe: jest.Mock;
-    let mockHashSignature: jest.Mock;
     let mockReplaceReducer: jest.Mock;
     let mockRegisterReducer: jest.Mock;
 
     beforeEach(() => {
         ngRedux = new NgRedux();
         mockNext = jest.fn();
-        reducerService = ReducerService.getInstance();
+        reducerService = new ReducerService();
+        (ngRedux as any).getReducerService = jest.fn().mockReturnValue(reducerService);
         mockUnsubscribe = jest.fn();
-        mockHashSignature = jest.fn();
         mockReplaceReducer = jest.fn();
         mockRegisterReducer = jest.fn();
-        reducerService.hashSignature = mockHashSignature;
         reducerService.replaceReducer = mockReplaceReducer;
         reducerService.registerSubReducer = mockRegisterReducer;
-        subStoreService = new SubStoreService<any>(ngRedux, [ 'a', 'b' ], jest.fn);
+        subStoreService = new SubStoreService<any>(ngRedux, [ 'a', 'b' ], jest.fn, reducerService);
     });
 
     afterEach(() => {
@@ -50,7 +48,6 @@ describe('SubStoreService', () => {
 
     describe('constructor', () => {
         test('should initialize constructor logic.', () => {
-            expect(mockHashSignature).toBeCalled();
             expect(mockRegisterReducer).toBeCalled();
         });
     });
@@ -60,7 +57,7 @@ describe('SubStoreService', () => {
             subStoreService.dispatch(<any>{});
             expect(ngRedux.dispatch).toHaveBeenCalledWith({
                 [ACTION_KEY]: {
-                    hash: undefined,
+                    hash: (subStoreService as any).hashReducer,
                     path: [ 'a', 'b' ]
                 }
             });
@@ -73,7 +70,7 @@ describe('SubStoreService', () => {
             expect(ngRedux.dispatch).toHaveBeenCalledWith({
                 type: 'test',
                 [ACTION_KEY]: {
-                    hash: undefined,
+                    hash: (subStoreService as any).hashReducer,
                     path: [ 'a', 'b' ]
                 }
             });

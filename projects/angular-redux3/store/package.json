@@ -2,7 +2,7 @@
     "name": "@angular-redux3/store",
     "author": "pakozlow",
     "license": "Mozilla Public License Version 2.0",
-    "version": "21.2.2",
+    "version": "22.0.0",
     "homepage": "https://github.com/pakozlow/store",
     "description": "Angular bindings for Redux",
     "repository": {
@@ -24,13 +24,13 @@
         "state management"
     ],
     "engines": {
-        "node": ">=16"
+        "node": "^22.22.3 || ^24.15.0 || ^26.0.0"
     },
     "peerDependencies": {
         "rxjs": "^6.5.3 || ^7.4.0",
-        "redux": ">=4.2.1",
-        "@angular/core": ">=21.0.0",
-        "@angular/common": ">=21.0.0"
+        "redux": "^4.2.1 || ^5.0.0",
+        "@angular/core": "^22.0.0",
+        "@angular/common": "^22.0.0"
     },
     "dependencies": {
         "tslib": "^2.3.0"

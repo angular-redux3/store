@@ -5,6 +5,9 @@ import {
 } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { AbstractReducer, Action, Dispatch, NgRedux, provideNgRedux, Select } from '@angular-redux3/store';
+import type { NgReduxConfig } from '@angular-redux3/store';
+import { applyMiddleware } from 'redux';
+import type { Middleware as ReduxMiddleware } from 'redux';
 import type { Observable } from 'rxjs';
 
 interface State {
@@ -166,13 +169,17 @@ for (const [mode, provideChangeDetection] of [
             expect(errorHandler.handleError).not.toHaveBeenCalled();
         });
 
-        async function start(state = createInitialState()): Promise<ApplicationRef> {
+        async function start(
+            state = createInitialState(),
+            enhancers?: NgReduxConfig<State>['enhancers'],
+        ): Promise<ApplicationRef> {
             app = await bootstrapApplication(CounterComponent, {
                 providers: [
                     provideChangeDetection(),
                     provideNgRedux({
                         reducer: CounterReducer.createReducer<State>(createInitialState()),
                         initialState: state,
+                        enhancers,
                     }),
                     { provide: ErrorHandler, useValue: errorHandler },
                 ],
@@ -223,6 +230,24 @@ for (const [mode, provideChangeDetection] of [
             } finally {
                 subscription.unsubscribe();
             }
+        });
+
+        it('dispatches through native Redux middleware and renders the resulting state', async () => {
+            const seen: unknown[] = [];
+            const middleware: ReduxMiddleware = () => next => action => {
+                seen.push(action);
+
+                return next(action);
+            };
+            const application = await start(createInitialState(), [applyMiddleware(middleware)]);
+            const store = application.injector.get(NgRedux);
+            const action = CounterReducer.actions['add'](3);
+
+            expect(store.dispatch(action)).toBe(action);
+            await application.whenStable();
+
+            expect(seen[seen.length - 1]).toBe(action);
+            expect(rendered()).toEqual(['4', '8', 'initial']);
         });
 
         it('applies reducers that mutate the draft state', async () => {

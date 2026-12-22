@@ -26,6 +26,13 @@ describe('Lazy Reducer Loading', () => {
             expect(a).not.toBe(b);
         });
 
+        it('should isolate registries by store instance', () => {
+            const first = new NgRedux<any>();
+            const second = new NgRedux<any>();
+
+            expect(ReducerRegistry.getInstance(first)).not.toBe(ReducerRegistry.getInstance(second));
+        });
+
         it('should register and track reducer keys', () => {
             const registry = ReducerRegistry.getInstance();
             const reducer = (state: any = {}) => state;

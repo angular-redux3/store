@@ -25,6 +25,8 @@ assignees: ''
 NodeJS Version:
 Typescript Version:
 Angular Version:
+Redux Version:
+RxJS Version:
 @angular-redux3/store version:
 @angular/cli version: (if applicable)
 OS:

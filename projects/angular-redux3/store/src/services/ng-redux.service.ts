@@ -175,6 +175,7 @@ export class NgRedux<RootState = any> extends AbstractStore<any> {
 
     protected static instance: NgRedux<any>;
 
+    private readonly reducerService = new ReducerService();
     protected _unsubscribe: Unsubscribe;
     /**
      * Private property that holds the application's store object.
@@ -255,6 +256,7 @@ export class NgRedux<RootState = any> extends AbstractStore<any> {
      * @static
      * @returns {NgRedux<any>} The current instance of the NgRedux store
      * @throws {Error} If the instance is not initialized
+     * @deprecated Prefer injecting NgRedux; static lookup is ambiguous when multiple apps run in one process.
      */
 
     static get store(): NgRedux<any> {
@@ -263,6 +265,11 @@ export class NgRedux<RootState = any> extends AbstractStore<any> {
         }
 
         return this.instance;
+    }
+
+    /** @internal */
+    getReducerService(): ReducerService {
+        return this.reducerService;
     }
 
     /**
@@ -284,7 +291,7 @@ export class NgRedux<RootState = any> extends AbstractStore<any> {
      * @param {Reducer<RootState>} reducer - The root reducer function of the store.
      * @param {RootState} initState - The initial state of the store.
      * @param {Middleware[]} [middleware=[]] - The middleware functions to be applied to the store.
-     * @param {Array<StoreEnhancer<RootState>>} [enhancers=[]] - The store enhancers to be applied to the store.
+     * @param {StoreEnhancer[]} [enhancers=[]] - The store enhancers to be applied to the store.
      * @returns {void}
      * @throws {Error} Throws an error if the store has already been initialized.
      */
@@ -293,13 +300,13 @@ export class NgRedux<RootState = any> extends AbstractStore<any> {
         reducer: Reducer<RootState>,
         initState: RootState,
         middleware: Middleware[] = [],
-        enhancers: Array<StoreEnhancer<RootState>> = []
+        enhancers: StoreEnhancer[] = []
     ): void {
         if (this._store) {
             throw new Error('Store already initialize!');
         }
 
-        const rootReducer = ReducerService.getInstance().composeReducers(reducer, middleware);
+        const rootReducer = this.reducerService.composeReducers(reducer, middleware);
         const composeResult: any = compose.apply(null, [ ...enhancers ]);
         const store = composeResult(
             createStore
@@ -345,7 +352,7 @@ export class NgRedux<RootState = any> extends AbstractStore<any> {
      */
 
     configureSubStore<SubState>(basePath: PathSelector, localReducer: Reducer<SubState>): SubStoreService<SubState> {
-        return new SubStoreService<SubState>(this, basePath, localReducer);
+        return new SubStoreService<SubState>(this, basePath, localReducer, this.reducerService);
     }
 
     /**
@@ -373,7 +380,7 @@ export class NgRedux<RootState = any> extends AbstractStore<any> {
             throw new Error('Store already initialize!');
         }
 
-        const rootReducer = ReducerService.getInstance().composeReducers(reducer);
+        const rootReducer = this.reducerService.composeReducers(reducer);
         store.replaceReducer(rootReducer);
         this.setStore(store);
     }
@@ -507,7 +514,7 @@ export class NgRedux<RootState = any> extends AbstractStore<any> {
      */
 
     replaceReducer(nextReducer: Reducer<RootState>): void {
-        ReducerService.getInstance().replaceReducer(nextReducer);
+        this.reducerService.replaceReducer(nextReducer);
     }
 
     /**

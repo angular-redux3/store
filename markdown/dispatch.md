@@ -1,6 +1,6 @@
 # How to use `dispatch` method
 The `dispatch` method is used to dispatch an action to the store instance.
-An action is an object that describes the changes that need to be made to the state.
+An action is a plain object that describes a state change. Use a string `type` with either Redux major; Redux 5 rejects non-string action types.
 The dispatch function returns the dispatched action object.
 
 Here's an example of how to use the `dispatch` method:
@@ -78,13 +78,13 @@ import { Dispatch } from '@angular-redux3/store';
   template: '<button (click)="onClick()">Add Item</button>',
 })
 export class MyComponent {
-  @Dispatch()
+  @Dispatch
   onClick(): { type: 'ADD_ITEM', payload: any } {
     return { type: 'ADD_ITEM', payload: { name: 'New Item' } };
   }
 }
 ```
-In this example, the `onClick()` function is decorated with `@Dispatch()`.
+In this example, the `onClick()` function is decorated with `@Dispatch`.
 Anytime the `onClick()` function is called (in response to a button click, for example), 
 its return value will automatically be dispatched to the Redux store using `ngRedux.dispatch()`.
 
@@ -114,7 +114,7 @@ export class MyReducer extends AbstractReducer {
   template: '<button (click)="onClick()">Add Item</button>',
 })
 export class MyComponent {
-    @Dispatch()
+    @Dispatch
     onClick(): AnyAction {
         // { type: 'ADD_ITEM', payload: { name: 'New Item' } }
         return MyReducer.actions.addItem({ name: 'New Item' });

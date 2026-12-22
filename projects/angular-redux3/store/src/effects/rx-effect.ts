@@ -7,8 +7,18 @@
  */
 
 import { DestroyRef, inject, Injector, runInInjectionContext, Injectable } from '@angular/core';
-import { Observable, Subject, Subscription, isObservable, of, EMPTY } from 'rxjs';
-import { catchError, exhaustMap, switchMap, mergeMap, concatMap, takeUntil } from 'rxjs/operators';
+import { Observable, Subject, Subscription, isObservable, EMPTY, merge } from 'rxjs';
+import {
+    catchError,
+    exhaustMap,
+    switchMap,
+    mergeMap,
+    concatMap,
+    takeUntil,
+    withLatestFrom,
+    map,
+    shareReplay,
+} from 'rxjs/operators';
 import { AnyAction } from 'redux';
 
 import { NgRedux } from '../services/ng-redux.service';
@@ -87,7 +97,16 @@ export function rxEffect<RootState, Selected>(
     const manualTrigger$ = new Subject<void>();
     let subscription: Subscription;
 
-    const source$ = store.select<Selected>(selector).pipe(takeUntil(destroy$));
+    const selected$ = store.select<Selected>(selector).pipe(
+        shareReplay({ bufferSize: 1, refCount: true }),
+    );
+    const source$ = merge(
+        manualTrigger$.pipe(
+            withLatestFrom(selected$),
+            map(([, value]) => value),
+        ),
+        selected$,
+    ).pipe(takeUntil(destroy$));
 
     const flattenOp = getFlattenOperator(concurrency);
 
@@ -119,25 +138,24 @@ export function rxEffect<RootState, Selected>(
 
     subscribe();
 
+    function cleanup() {
+        destroy$.next();
+        destroy$.complete();
+        manualTrigger$.complete();
+        subscription?.unsubscribe();
+    }
+
     // Auto-cleanup in injection context
     try {
         const destroyRef = inject(DestroyRef);
-        destroyRef.onDestroy(() => {
-            destroy$.next();
-            destroy$.complete();
-            subscription?.unsubscribe();
-        });
+        destroyRef.onDestroy(cleanup);
     } catch {
         // Not in injection context — user manages lifecycle
     }
 
     return {
         trigger: () => manualTrigger$.next(),
-        destroy: () => {
-            destroy$.next();
-            destroy$.complete();
-            subscription?.unsubscribe();
-        },
+        destroy: cleanup,
     };
 }
 
@@ -176,26 +194,13 @@ export function rxActionEffect<RootState>(
     const actionSet = new Set(actionTypes);
     const flattenOp = getFlattenOperator(concurrency);
 
-    // Use Redux store.subscribe + getState pattern instead of monkey-patching dispatch.
-    // This avoids conflicts when multiple rxActionEffect or StoreActionTracker instances
-    // wrap dispatch, since restoring the original breaks the chain.
-    let lastState = store.getState();
-    const storeUnsubscribeFn = store.subscribe(() => {
-        lastState = store.getState();
-    });
-
-    // Intercept dispatch safely: wrap current dispatch (not original), and on cleanup
-    // simply remove the interception logic by marking as destroyed.
-    let isDestroyed = false;
-    const previousDispatch = store.dispatch.bind(store);
-    const wrappedDispatch = function(this: any, action: AnyAction): any {
-        const result = previousDispatch(action);
-        if (!isDestroyed && action?.type && actionSet.has(action.type)) {
+    let lastAction: AnyAction | undefined;
+    const removeActionListener = addDispatchListener(store, action => {
+        if (action?.type && actionSet.has(action.type)) {
+            lastAction = action;
             actionSubject$.next(action);
         }
-        return result;
-    } as typeof store.dispatch;
-    (store as any).dispatch = wrappedDispatch;
+    });
 
     function subscribe() {
         subscription = actionSubject$.pipe(
@@ -235,17 +240,66 @@ export function rxActionEffect<RootState>(
     }
 
     function cleanup() {
-        isDestroyed = true;
         destroy$.next();
         destroy$.complete();
         actionSubject$.complete();
         subscription?.unsubscribe();
-        storeUnsubscribeFn();
+        removeActionListener();
     }
 
     return {
-        trigger: () => {},
+        trigger: () => {
+            if (lastAction) {
+                actionSubject$.next(lastAction);
+            }
+        },
         destroy: cleanup,
+    };
+}
+
+interface DispatchInterception {
+    originalDispatch: NgRedux<any>['dispatch'];
+    wrappedDispatch: NgRedux<any>['dispatch'];
+    listeners: Set<(action: AnyAction) => void>;
+}
+
+const dispatchInterceptions = new WeakMap<NgRedux<any>, DispatchInterception>();
+
+function addDispatchListener(
+    store: NgRedux<any>,
+    listener: (action: AnyAction) => void,
+): () => void {
+    let interception = dispatchInterceptions.get(store);
+
+    if (!interception) {
+        const originalDispatch = store.dispatch;
+        const listeners = new Set<(action: AnyAction) => void>();
+        const wrappedDispatch = ((action: AnyAction) => {
+            const result = originalDispatch.call(store, action);
+            for (const actionListener of Array.from(listeners)) {
+                actionListener(action);
+            }
+            return result;
+        }) as typeof store.dispatch;
+
+        interception = { originalDispatch, wrappedDispatch, listeners };
+        dispatchInterceptions.set(store, interception);
+        store.dispatch = wrappedDispatch;
+    }
+
+    interception.listeners.add(listener);
+
+    return () => {
+        const current = dispatchInterceptions.get(store);
+        if (!current) return;
+
+        current.listeners.delete(listener);
+        if (current.listeners.size === 0) {
+            if (store.dispatch === current.wrappedDispatch) {
+                store.dispatch = current.originalDispatch;
+            }
+            dispatchInterceptions.delete(store);
+        }
     };
 }
 

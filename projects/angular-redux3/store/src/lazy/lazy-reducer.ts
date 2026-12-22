@@ -7,18 +7,27 @@
 
 import { Reducer, AnyAction, combineReducers } from 'redux';
 import { NgRedux } from '../services/ng-redux.service';
-import { ReducerService } from '../services/reducer.service';
 
 /**
  * Registry that tracks dynamically loaded reducer slices.
  */
 export class ReducerRegistry {
     private static _instance: ReducerRegistry;
+    private static instances = new WeakMap<NgRedux<any>, ReducerRegistry>();
     private reducerMap: { [key: string]: Reducer } = {};
     private baseReducer: Reducer | null = null;
     private listeners: Array<() => void> = [];
 
-    static getInstance(): ReducerRegistry {
+    static getInstance(store?: NgRedux<any>): ReducerRegistry {
+        if (store) {
+            let instance = ReducerRegistry.instances.get(store);
+            if (!instance) {
+                instance = new ReducerRegistry();
+                ReducerRegistry.instances.set(store, instance);
+            }
+            return instance;
+        }
+
         if (!ReducerRegistry._instance) {
             ReducerRegistry._instance = new ReducerRegistry();
         }
@@ -30,6 +39,7 @@ export class ReducerRegistry {
      */
     static reset(): void {
         ReducerRegistry._instance = undefined as any;
+        ReducerRegistry.instances = new WeakMap();
     }
 
     /**
@@ -160,11 +170,11 @@ export function loadReducer<RootState>(
     reducer: Reducer,
     store: NgRedux<RootState>
 ): () => void {
-    const registry = ReducerRegistry.getInstance();
+    const registry = ReducerRegistry.getInstance(store);
     registry.register(key, reducer);
 
     // Replace the root reducer with the new combined reducer
-    const reducerService = ReducerService.getInstance();
+    const reducerService = store.getReducerService();
     const combinedReducer = registry.getCombinedReducer();
     reducerService.replaceReducer(combinedReducer);
 
@@ -210,7 +220,7 @@ export function configureStoreWithLazyReducers<RootState>(
     middleware: any[] = [],
     enhancers: any[] = []
 ): void {
-    const registry = ReducerRegistry.getInstance();
+    const registry = ReducerRegistry.getInstance(store);
     registry.setBaseReducer(baseReducer);
 
     store.configureStore(baseReducer, initialState, middleware, enhancers);

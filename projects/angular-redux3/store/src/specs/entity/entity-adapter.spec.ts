@@ -46,6 +46,27 @@ describe('EntityAdapter', () => {
             expect(state).toBe(original); // Same reference — no change
             expect(state.ids.length).toBe(1);
         });
+
+        it('should preserve additional state through CRUD operations', () => {
+            const first = { id: 1, name: 'Alice', email: 'alice@test.com' };
+            const second = { id: 2, name: 'Bob', email: 'bob@test.com' };
+            let state: any = adapter.getInitialState({ loading: true, error: 'pending' });
+
+            state = adapter.addOne(state, first);
+            expect(state).toMatchObject({ loading: true, error: 'pending' });
+
+            state = adapter.updateOne(state, { id: 1, changes: { name: 'Updated' } });
+            expect(state).toMatchObject({ loading: true, error: 'pending' });
+
+            state = adapter.setAll(state, [second]);
+            expect(state).toMatchObject({ loading: true, error: 'pending' });
+
+            state = adapter.removeOne(state, 2);
+            expect(state).toMatchObject({ loading: true, error: 'pending' });
+
+            state = adapter.removeAll(state);
+            expect(state).toMatchObject({ loading: true, error: 'pending' });
+        });
     });
 
     describe('addMany', () => {

@@ -22,7 +22,7 @@ jobs:
                     persist-credentials: false
             -   uses: actions/setup-node@v6
                 with:
-                    node-version: '24'
+                    node-version: '24.x'
                     package-manager-cache: false
             -   name: Install npm with staged publishing support
                 run: npm install --global 'npm@^11.15.0'
@@ -35,7 +35,7 @@ jobs:
                     fi
             -   run: npm ci
             -   run: npm run ci:test
-            -   run: npm run ci:build
+            -   run: npm run test:browser
             -   name: Stage with npm Trusted Publishing
                 working-directory: dist/angular-redux3/store
                 run: npm stage publish

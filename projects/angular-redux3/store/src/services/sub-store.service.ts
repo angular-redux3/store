@@ -29,6 +29,7 @@ import { PathSelector } from '../interfaces/store.interface';
  */
 
 export class SubStoreService<State> extends AbstractStore<State> {
+    private static nextReducerId = 0;
 
     /**
      * An RxJS Subscription object representing the subscription to the store state changes.
@@ -39,7 +40,7 @@ export class SubStoreService<State> extends AbstractStore<State> {
     private subscription: Subscription;
 
     /**
-     * The hash value for this reducer.
+     * The registry ID for this substore's reducer.
      *
      * @private
      * @readonly
@@ -67,12 +68,13 @@ export class SubStoreService<State> extends AbstractStore<State> {
     constructor(
         private rootStore: NgRedux<any>,
         private basePath: PathSelector,
-        private localReducer: Reducer<State>
+        private localReducer: Reducer<State>,
+        reducerService: ReducerService = rootStore.getReducerService(),
     ) {
         super();
-        this.reducerService = ReducerService.getInstance();
+        this.reducerService = reducerService;
 
-        this.hashReducer = this.reducerService.hashSignature(localReducer.toString());
+        this.hashReducer = SubStoreService.nextReducerId++;
         this.reducerService.registerSubReducer(this.hashReducer, localReducer);
 
         // Initialize subscription so _store$ emits values immediately
@@ -120,7 +122,7 @@ export class SubStoreService<State> extends AbstractStore<State> {
     configureSubStore<SubState>(basePath: PathSelector, localReducer: Reducer<SubState>): SubStoreService<SubState> {
         const path = [ ...this.basePath, ...basePath ];
 
-        return new SubStoreService<SubState>(this.rootStore, path, localReducer);
+        return new SubStoreService<SubState>(this.rootStore, path, localReducer, this.reducerService);
     }
 
     /**

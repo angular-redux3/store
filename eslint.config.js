@@ -1,15 +1,14 @@
-{
-    "root": true,
-    "parser": "@typescript-eslint/parser",
-    "plugins": [
-        "@typescript-eslint"
-    ],
-    "env": {
-        "node": true
-    },
-    "extends": [
-        "eslint:recommended",
-        "plugin:@typescript-eslint/recommended"
+const js = require('@eslint/js');
+const ts = require('@typescript-eslint/eslint-plugin');
+const { defineConfig } = require('eslint/config');
+
+module.exports = defineConfig({
+    ignores: ['**/*.js', 'docs/*', 'src/specs/*', 'src/assets/*'],
+}, {
+    files: ['**/*.ts'],
+    extends: [
+        js.configs.recommended,
+        ts.configs['flat/recommended'],
     ],
     "rules": {
         "@typescript-eslint/array-type": [
@@ -51,18 +50,6 @@
         "semi": [
             "error",
             "always"
-        ],
-        "require-jsdoc": [
-            "warn",
-            {
-                "require": {
-                    "MethodDefinition": false,
-                    "ClassDeclaration": false,
-                    "FunctionExpression": false,
-                    "FunctionDeclaration": false,
-                    "ArrowFunctionExpression": false
-                }
-            }
         ],
         "linebreak-style": [
             "error",
@@ -112,18 +99,5 @@
                 ]
             }
         ]
-    },
-    "overrides": [
-        {
-            "files": "*.json",
-            "parser": "jsonc-eslint-parser",
-            "rules": {}
-        }
-    ],
-    "ignorePatterns": [
-        "**/*.js",
-        "docs/*",
-        "src/specs/*",
-        "src/assets/*"
-    ]
-}
+    }
+});

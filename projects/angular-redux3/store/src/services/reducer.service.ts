@@ -134,7 +134,7 @@ export class ReducerService {
     private rootReducer: Reducer;
 
     /**
-     * A mapSubReducers is a map of Reducers indexed by their hash signatures.
+     * A map of local reducers indexed by their substore registry IDs.
      *
      * @private
      * @type {Object.<string, Reducer>}
@@ -223,10 +223,10 @@ export class ReducerService {
     }
 
     /**
-     * Registers a local sub reducer with the Fractal Reducer Registry under the specified hash signature.
-     * If a reducer is already registered under the same hash signature, the new reducer is not added.
+     * Registers a local sub reducer under the specified registry ID.
+     * If a reducer is already registered under the same ID, the new reducer is not added.
      *
-     * @param {number} hashReducer - The hash signature of the reducer to be registered.
+     * @param {number} hashReducer - The registry ID of the reducer to be registered.
      * @param {Reducer} localReducer - The local reducer to be registered.
      * @returns {void}
      */
@@ -243,9 +243,9 @@ export class ReducerService {
     }
 
     /**
-     * Replaces a registered sub-reducer with a new one based on the hash signature.
+     * Replaces a registered sub-reducer with a new one based on its registry ID.
      *
-     * @param {number} hashReducer - The hash signature of the registered sub-reducer.
+     * @param {number} hashReducer - The registry ID of the registered sub-reducer.
      * @param {Reducer} nextLocalReducer - The new sub-reducer to replace the existing one.
      * @returns {void}
      */
@@ -260,11 +260,11 @@ export class ReducerService {
     }
 
     /**
-     * Unregisters a sub-reducer by its hash signature.
+     * Unregisters a sub-reducer by its registry ID.
      * This allows sub-reducers to be cleaned up when components/modules are destroyed,
      * preventing memory leaks in long-running applications.
      *
-     * @param {number} hashReducer - The hash signature of the sub-reducer to unregister.
+     * @param {number} hashReducer - The registry ID of the sub-reducer to unregister.
      * @returns {boolean} Whether the sub-reducer was found and removed.
      */
 

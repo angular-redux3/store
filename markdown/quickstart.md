@@ -6,17 +6,16 @@ allows for easy debugging and testing of state changes.
 This quickstart guide will walk you through the basic steps of setting up angular-redux3 in your Angular application.
 
 ## Installation
-To install angular-redux3, you can use npm or yarn:
 
-```bash
-npm install @angular-redux3/store redux
-```
+Choose the library version that matches your Angular major. An Angular 22 app can use Redux 4 or 5 with the same library version.
 
-or 
+| Your stack | Install with npm |
+| --- | --- |
+| Angular 22 + Redux 5 | `npm install @angular-redux3/store@22 redux@5` |
+| Angular 22 + Redux 4 | `npm install @angular-redux3/store@22 'redux@^4.2.1'` |
+| Angular 21 + Redux 4 | `npm install @angular-redux3/store@21 'redux@^4.2.1'` |
 
-```bash
-yarn add @angular-redux3/store redux
-```
+For Yarn, use `yarn add` in place of `npm install`. See the [compatibility matrix](../README.md#support) for Node.js, TypeScript, and RxJS requirements. Use string action types; Redux 5 rejects non-string types.
 
 Setup:
 
@@ -27,6 +26,7 @@ import { CommonModule } from '@angular/common';
 import { isDevMode, NgModule } from '@angular/core';
 import { INITIAL_STATE, rootReducer } from "./state";
 import { DevToolsExtension, NgRedux, NgReduxModule } from "@angular-redux3/store";
+import type { StoreEnhancer } from 'redux';
 
 @NgModule({
     declarations: [],
@@ -37,14 +37,12 @@ import { DevToolsExtension, NgRedux, NgReduxModule } from "@angular-redux3/store
 })
 export class StoreModule {
     constructor(ngRedux: NgRedux<IAppState>, devTools: DevToolsExtension) {
-        let enhancer: Array<any> = [];
-
-        if (devTools.enhancer() && isDevMode())
-            enhancer = [devTools.enhancer()];
+        const devToolsEnhancer = isDevMode() ? devTools.enhancer() : undefined;
+        const enhancers: StoreEnhancer[] = devToolsEnhancer ? [devToolsEnhancer] : [];
         
         // Setting the INITIAL_STATE is optional when using a class reducer.
         // Just pass enpty object the class reduse set the initial state.
-        ngRedux.configureStore(rootReducer, INITIAL_STATE, [], enhancer);
+        ngRedux.configureStore(rootReducer, INITIAL_STATE, [], enhancers);
     }
 }
 ```

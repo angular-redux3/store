@@ -112,12 +112,13 @@ export class DevToolsExtension {
             return null;
         }
 
-        let subscription: Unsubscribe;
+        let subscription: Unsubscribe | undefined;
         const zoneless = this._zoneless;
 
         // Make sure changes from dev tools update angular views.
         environment['__REDUX_DEVTOOLS_EXTENSION__'].listen(({ type }: any) => {
             if (type === 'START') {
+                subscription?.();
                 subscription = this.ngRedux.subscribe(() => {
                     // In zoneless mode, always tick since Zone.js won't trigger CD.
                     // In zone mode, only tick when outside Angular zone to avoid double-tick.
@@ -126,7 +127,8 @@ export class DevToolsExtension {
                     }
                 });
             } else if (type === 'STOP') {
-                subscription();
+                subscription?.();
+                subscription = undefined;
             }
         });
 

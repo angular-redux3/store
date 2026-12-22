@@ -2,7 +2,6 @@
 {
     "compileOnSave": false,
     "compilerOptions": {
-        "baseUrl": "./",
         "target": "ES2022",
         "module": "ES2022",
         "outDir": "./dist/out-tsc",
@@ -13,7 +12,6 @@
         "importHelpers": true,
         "noImplicitReturns": true,
         "noImplicitOverride": true,
-        "downlevelIteration": true,
         "experimentalDecorators": true,
         "useDefineForClassFields": false,
         "noFallthroughCasesInSwitch": true,

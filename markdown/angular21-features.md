@@ -1,6 +1,6 @@
-# Angular 21 Features for @angular-redux3/store
+# Angular integration features for @angular-redux3/store
 
-This document describes all new features added to `@angular-redux3/store` to take advantage of Angular 21 capabilities.
+These APIs were introduced on the Angular 21 release line and are also available on Angular 22. Use `@angular-redux3/store@21` with Angular 21 and `@angular-redux3/store@22` with Angular 22. See the [compatibility matrix](../README.md#support) for Redux and toolchain requirements and the [changelog](../CHANGELOG.md) for fixes by version.
 
 ---
 
@@ -31,7 +31,7 @@ This document describes all new features added to `@angular-redux3/store` to tak
 
 **File:** `src/signals/select-signal.ts`, `src/signals/select-signal.decorator.ts`
 
-Angular 21 Signals provide a synchronous, zone-less reactive primitive. These utilities bridge Redux state into Angular Signals.
+These utilities bridge Redux state into Angular Signals in both Zone.js and zoneless applications.
 
 The integration uses Angular's own signal interop rather than maintaining a parallel subscription lifecycle:
 
@@ -101,7 +101,7 @@ class MyComponent {
 
 **File:** `src/standalone/provide-ng-redux.ts`
 
-Eliminates the need for `NgReduxModule` in standalone Angular 21 applications.
+Eliminates the need for `NgReduxModule` in standalone Angular 21 and 22 applications.
 
 ### `provideNgRedux()`
 
@@ -170,11 +170,11 @@ export const appConfig: ApplicationConfig = {
 
 ### `ZonelessNgRedux`
 
-A subclass of `NgRedux` that triggers change detection manually after each dispatch.
+A subclass of `NgRedux` that can schedule change detection after dispatch.
 
 | Strategy | Behavior |
 |----------|----------|
-| `'tick'` | Calls `ApplicationRef.tick()` after dispatch |
+| `'tick'` | Coalesces dispatches into a scheduled `ApplicationRef.tick()` starting in 21.2.0 |
 | `'noop'` | Does nothing — user handles CD manually |
 
 ---
@@ -940,7 +940,7 @@ console.log(ReducerService.getInstance().getSubReducerCount());
 
 ### Improved Proxy safety
 
-`shouldCreateProxyForProperty` now correctly skips `Map`, `Set`, `WeakMap`, `WeakSet`, `RegExp`, `ArrayBuffer`, `SharedArrayBuffer`, typed arrays, `Error`, and `Promise` — preventing runtime crashes when these types appear in state.
+From 21.2.2 onward, copy-on-write drafts track supported object, array, `Map`, `Set`, `Date`, and typed-array updates without changing previous state. See [draft state](reducer.md#draft-state) for supported operations and built-in value restrictions.
 
 ### Enhanced `createSelector`
 

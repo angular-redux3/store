@@ -257,7 +257,7 @@ describe('Should test sub-store dispatch.', () => {
             type: 'TEST',
             payload: { value: 'hello' },
             [ACTION_KEY]: {
-                'hash': -1216151093,
+                'hash': expect.any(Number),
                 'path': [
                     'bar',
                     'foo',

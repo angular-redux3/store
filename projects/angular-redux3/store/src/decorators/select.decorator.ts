@@ -44,7 +44,7 @@ import { Comparator, Selector } from '../interfaces/store.interface';
 
 export function Select<T>(selector?: Selector<any, T>, comparator?: Comparator): PropertyDecorator {
     return (target: any, name: string | symbol): void => {
-        if (!selector) {
+        if (selector === undefined) {
             // remove $ from the name.
             selector = String(name).replace(/\$\s*$/, '');
         }

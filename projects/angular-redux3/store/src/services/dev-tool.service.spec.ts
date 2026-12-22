@@ -74,5 +74,30 @@ describe('DevToolsExtension', () => {
             expect(appRef.tick).toBeCalledTimes(1);
             expect(unsubscribe).toBeCalledTimes(1);
         });
+
+        test('should tolerate STOP before START and replace duplicate subscriptions', () => {
+            const firstUnsubscribe = jest.fn();
+            const secondUnsubscribe = jest.fn();
+            ngRedux.subscribe
+                .mockReturnValueOnce(firstUnsubscribe)
+                .mockReturnValueOnce(secondUnsubscribe);
+            let onMessage: (message: { type: string }) => void;
+            const listen = jest.fn((callback) => {
+                onMessage = callback;
+            });
+            environment.__REDUX_DEVTOOLS_EXTENSION__ = jest.fn();
+            environment.__REDUX_DEVTOOLS_EXTENSION__.listen = listen;
+            jest.spyOn(devTool, 'isEnabled').mockReturnValue(true);
+
+            devTool.enhancer({});
+            onMessage!({ type: 'STOP' });
+            expect(ngRedux.subscribe).not.toHaveBeenCalled();
+
+            onMessage!({ type: 'START' });
+            onMessage!({ type: 'START' });
+            expect(firstUnsubscribe).toHaveBeenCalledTimes(1);
+            onMessage!({ type: 'STOP' });
+            expect(secondUnsubscribe).toHaveBeenCalledTimes(1);
+        });
     });
 });

@@ -33,7 +33,7 @@ export function SelectSignal<T>(
     comparator?: Comparator
 ): PropertyDecorator {
     return (target: any, name: string | symbol): void => {
-        if (!selector) {
+        if (selector === undefined) {
             selector = String(name).replace(/Signal\s*$/, '').replace(/\$\s*$/, '');
         }
 

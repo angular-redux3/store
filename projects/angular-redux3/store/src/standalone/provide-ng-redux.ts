@@ -26,7 +26,7 @@ export interface NgReduxConfig<RootState> {
     /** Optional middleware functions. */
     middleware?: Middleware[];
     /** Optional store enhancers. */
-    enhancers?: Array<StoreEnhancer<RootState>>;
+    enhancers?: StoreEnhancer[];
     /** Whether to enable Redux DevTools extension integration. Default: true in dev mode. */
     devTools?: boolean;
     /**
