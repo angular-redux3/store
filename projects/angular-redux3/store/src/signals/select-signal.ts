@@ -6,11 +6,12 @@
  * new reactivity model.
  */
 
-import { Signal, WritableSignal, signal, computed, DestroyRef, inject, Injector, runInInjectionContext } from '@angular/core';
-import { Selector, Comparator } from '../interfaces/store.interface';
-import { AbstractStore } from '../abstract/store.abstract';
+import { computed } from '@angular/core';
+import type { Injector, Signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import type { Comparator, Selector } from '../interfaces/store.interface';
+import type { AbstractStore } from '../abstract/store.abstract';
 import { NgRedux } from '../services/ng-redux.service';
-import { Subscription } from 'rxjs';
 
 /**
  * Creates a Signal from a store selector. The signal will automatically
@@ -43,22 +44,10 @@ export function selectSignal<RootState, T>(
     comparator?: Comparator,
     injector?: Injector
 ): Signal<T> {
-    const currentInjector = injector ?? inject(Injector);
-    const sig: WritableSignal<T> = signal<T>(undefined as any);
-    let subscription: Subscription;
-
-    runInInjectionContext(currentInjector, () => {
-        subscription = store.select<T>(selector, comparator).subscribe(value => {
-            sig.set(value);
-        });
-
-        const destroyRef = inject(DestroyRef);
-        destroyRef.onDestroy(() => {
-            subscription?.unsubscribe();
-        });
+    return toSignal(store.select<T>(selector, comparator), {
+        requireSync: true,
+        injector,
     });
-
-    return sig.asReadonly();
 }
 
 /**
@@ -88,6 +77,7 @@ export function computedFromStore<RootState, Selected, Result>(
     injector?: Injector
 ): Signal<Result> {
     const base = selectSignal<RootState, Selected>(store, selector, comparator, injector);
+
     return computed(() => transform(base()));
 }
 
@@ -111,5 +101,6 @@ export function storeSignal<T>(
     comparator?: Comparator
 ): Signal<T> {
     const store = NgRedux.store;
+
     return selectSignal<any, T>(store, selector, comparator);
 }

@@ -7,21 +7,20 @@
  */
 
 import {
-    Signal,
-    WritableSignal,
-    signal,
     computed,
-    effect,
     DestroyRef,
     inject,
     Injector,
+    linkedSignal,
+    signal,
     runInInjectionContext,
 } from '@angular/core';
-import { Subscription } from 'rxjs';
+import type { Signal, WritableSignal } from '@angular/core';
+import type { Subscription } from 'rxjs';
 
-import { AbstractStore } from '../abstract/store.abstract';
-import { NgRedux } from '../services/ng-redux.service';
-import { Selector, Comparator } from '../interfaces/store.interface';
+import type { AbstractStore } from '../abstract/store.abstract';
+import type { Comparator, Selector } from '../interfaces/store.interface';
+import { selectSignal } from './select-signal';
 
 /**
  * Options for linkedStoreSignal.
@@ -80,23 +79,9 @@ export function linkedStoreSignal<RootState, T>(
     options?: LinkedStoreSignalOptions<T>
 ): WritableSignal<T> {
     const { comparator, transform, injector } = options ?? {};
-    const currentInjector = injector ?? inject(Injector);
-    const sig = signal<T>(undefined as any);
-    let subscription: Subscription;
+    const storeValue = selectSignal(store, selector, comparator, injector);
 
-    runInInjectionContext(currentInjector, () => {
-        subscription = store.select<T>(selector, comparator).subscribe(value => {
-            const finalValue = transform ? transform(value) : value;
-            sig.set(finalValue);
-        });
-
-        const destroyRef = inject(DestroyRef);
-        destroyRef.onDestroy(() => {
-            subscription?.unsubscribe();
-        });
-    });
-
-    return sig;
+    return linkedSignal(() => transform ? transform(storeValue()) : storeValue());
 }
 
 /**
@@ -160,6 +145,7 @@ export function overridableStoreSignal<RootState, T>(
         if (hasOverride()) {
             return overrideValue() as T;
         }
+
         return storeValue();
     });
 

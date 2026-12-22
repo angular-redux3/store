@@ -33,6 +33,12 @@ This document describes all new features added to `@angular-redux3/store` to tak
 
 Angular 21 Signals provide a synchronous, zone-less reactive primitive. These utilities bridge Redux state into Angular Signals.
 
+The integration uses Angular's own signal interop rather than maintaining a parallel subscription lifecycle:
+
+- `selectSignal()` converts the store's synchronous selection Observable with `toSignal()` and ties cleanup to the current injector. Since configured store selections synchronously replay the current value, it uses `requireSync: true`.
+- `linkedStoreSignal()` uses Angular's `linkedSignal()` so local optimistic writes reset when the selected store value changes.
+- Use Angular's `computed()` for derived values, `effect()` for application side effects such as dispatching, and `toObservable()` when a signal must re-enter an RxJS pipeline. The library does not wrap these general-purpose Angular primitives.
+
 ### `selectSignal()`
 
 Creates a readonly `Signal<T>` from a store selector. Auto-cleans up via `DestroyRef`.
