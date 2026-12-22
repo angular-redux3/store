@@ -6,7 +6,7 @@
  * new reactivity model.
  */
 
-import { computed } from '@angular/core';
+import { computed, inject } from '@angular/core';
 import type { Injector, Signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { Comparator, Selector } from '../interfaces/store.interface';
