@@ -54,3 +54,9 @@ Here's how to do that:
 2.  Run the linter. If your editor doesn't do it automatically, do it manually with `ng lint`.
 
 Run `npm run test:browser` to build the production library and test its public API in ChromeHeadless with Karma. Install Chrome first; if Karma cannot find it, set `CHROME_BIN` to the Chrome or Chromium executable. The suite bootstraps a real Angular app in both Zone.js and zoneless modes and checks that lifecycle, click, and external dispatches reach the reducer and update the rendered selectors.
+
+## Publishing to npm
+
+In the npm settings for [`@angular-redux3/store`](https://www.npmjs.com/package/@angular-redux3/store), add a GitHub Actions [trusted publisher](https://docs.npmjs.com/trusted-publishers/) with owner `angular-redux3`, repository `store`, and workflow filename `publish.yml`. Allow `npm publish` and leave the environment name empty. No npm token secret is needed.
+
+For a release, update the version in [the library package manifest](projects/angular-redux3/store/package.json), then push a new, matching version tag from a commit that contains the workflow. Tags can be `X.Y.Z` or `vX.Y.Z`. The workflow runs unit tests, builds the Angular package, and publishes from `dist/angular-redux3/store`. Existing tags do not trigger it retroactively: `21.2.1` already points to a commit that declares `21.2.0`, so use a fresh tag and matching package version.
